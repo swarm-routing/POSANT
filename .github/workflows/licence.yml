@@ -17,8 +17,8 @@ permissions:
 
 jobs:
   headers:
-    uses: swarm-routing/.github/.github/workflows/reusable-licence-check.yml@841a8f45da19e3ca543e9c59b552349cb48560ff # main@2026-11-27
+    uses: swarm-routing/.github/.github/workflows/reusable-licence-check.yml@ef66e272f136bb66a8dc44f36bcad2e4f7325da8 # main@2026-11-29
     with:
       dual-roots: core/
       core-roots: core/
-      core-deps: swarm-routing/swarm-core@392e84d98cefd45db184d0788c264621f2e58192:core
+      core-deps: swarm-routing/swarm-core@11e100b91fc6fb82b23ee2bb42fcde1383943736:core
