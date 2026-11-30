@@ -17,13 +17,15 @@ POSANT's vcpkg port, `posant-core`, arrives with the first release: until then i
 
 ## From source with CMake
 
-`core/` is a CMake package: `find_package(posant-core CONFIG REQUIRED)` gives the imported static library `posant::core`, which links `swarm::core`. Both CMake commands below ran for this guide (GCC 13.3, CMake 3.28) and CI runs the same install and consumer steps (`.github/workflows/core.yml`, job `core-test`).
+`core/` is a CMake package: `find_package(posant-core CONFIG REQUIRED)` gives the imported static library `posant::core`, which links `swarm::core`. Both CMake commands below ran for this guide (GCC 13.3, CMake 3.28) and CI runs similar steps (`.github/workflows/core.yml`, job `core-test`): it takes swarm-core from its vcpkg port through the vcpkg toolchain, not from the source install below.
 
 First install swarm-core (the tag `swarm-core.lock` names, `v2.2.0` today) to a prefix; its `core/` has `SWARM_CORE_INSTALL`:
 
 ```bash
 export PREFIX="$HOME/posant-prefix"
 git clone --branch v2.2.0 --depth 1 https://github.com/swarm-routing/swarm-core.git
+# the tag must still name the commit swarm-core.lock pins (SWARM_CORE_COMMIT)
+test "$(git -C swarm-core rev-parse HEAD)" = c54cbbcd97b8277db6423ddd070a214f407aeda5
 cmake -S swarm-core/core -B swarm-core/build -DCMAKE_BUILD_TYPE=Release -DSWARM_CORE_TESTS=OFF -DSWARM_CORE_INSTALL=ON
 cmake --build swarm-core/build -j
 cmake --install swarm-core/build --prefix "$PREFIX"
