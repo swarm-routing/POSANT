@@ -1,127 +1,81 @@
 # Install POSANT
 
-<!--
-The org's skeleton for docs/install.md (swarm-routing/.github#881, #884), an
-org-sync seed for every C++ repository: written once, then the repository's
-own. Fill every section from what actually works today (the commands CI
-runs, the release assets, the vcpkg port); never invent a command or a
-version. A section with nothing to say for this repository keeps one sentence
-saying so (an ns-3 module has no vcpkg port until the registry's `ns3` port
-lands; a core-only repository supports no simulator). The "Known simulator
-bugs" block is org-managed: generated from swarm-routing/sim-tools
-docs/ns3-bugs.md by swarm-routing/.github cmd/ns3-bugs where the repository
-builds on ns-3 (else one line that it does not apply), and refreshed by
-org-bot's org-sync PRs; never edit it here. Delete this comment.
--->
-
-What a user installs from this repository (the C++ library, the ns-3 module,
-the tools) and which of the sections below applies to which part.
+POSANT has no release yet, so there is no published package. What a user can install today is `core/`, the simulator-free C++ library, built from source with CMake. There is no ns-3 module yet.
 
 ## Supported platforms
 
 | Part | Platform | Compiler, C++ standard | CMake | Simulator |
 |------|----------|------------------------|-------|-----------|
-| `core/` | Linux x64 (Ubuntu 24.04, as CI) | GCC 13 / Clang 18, C++20 | 3.28 | none |
-| ns-3 module | Linux x64 | as the ns-3 release | as the ns-3 release | ns-3.48, ns-3.49 |
+| `core/` | Linux x64 (Ubuntu 24.04, as CI) | GCC 13 / Clang 18, C++23 | 3.20 or newer | none |
+| ns-3 module | not built yet (#3) | | | |
+
+`core/` depends on [swarm-core](https://github.com/swarm-routing/swarm-core)'s `core/` (the imported target `swarm::core`), pinned in `vcpkg.json` and `swarm-core.lock`.
 
 ## Linux through vcpkg (manifest mode)
 
-The C++ core is published as a port in the org's registry,
-[swarm-routing/vcpkg-registry](https://github.com/swarm-routing/vcpkg-registry);
-every release opens its port PR (`vcpkg-ports` of the release workflow).
-Install vcpkg once:
+POSANT's vcpkg port, `posant-core`, arrives with the first release: until then it is a template in [swarm-routing/vcpkg-registry](https://github.com/swarm-routing/vcpkg-registry) (`templates/posant-core/`), not a port in its `ports/`. Do not declare it in a `vcpkg.json` yet. Build and install `core/` with CMake, below.
+
+## From source with CMake
+
+`core/` is a CMake package: `find_package(posant-core CONFIG REQUIRED)` gives the imported static library `posant::core`, which links `swarm::core`. Both CMake commands below ran for this guide (GCC 13.3, CMake 3.28) and CI runs similar steps (`.github/workflows/core.yml`, job `core-test`): it takes swarm-core from its vcpkg port through the vcpkg toolchain, not from the source install below.
+
+First install swarm-core (the tag `swarm-core.lock` names, `v2.2.0` today) to a prefix; its `core/` has `SWARM_CORE_INSTALL`:
 
 ```bash
-git clone https://github.com/microsoft/vcpkg.git "$HOME/vcpkg"
-"$HOME/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
-export VCPKG_ROOT="$HOME/vcpkg"
+export PREFIX="$HOME/posant-prefix"
+git clone --branch v2.2.0 --depth 1 https://github.com/swarm-routing/swarm-core.git
+# the tag must still name the commit swarm-core.lock pins (SWARM_CORE_COMMIT)
+test "$(git -C swarm-core rev-parse HEAD)" = c54cbbcd97b8277db6423ddd070a214f407aeda5
+cmake -S swarm-core/core -B swarm-core/build -DCMAKE_BUILD_TYPE=Release -DSWARM_CORE_TESTS=OFF -DSWARM_CORE_INSTALL=ON
+cmake --build swarm-core/build -j
+cmake --install swarm-core/build --prefix "$PREFIX"
 ```
 
-Then, in your project, declare the dependency. `vcpkg.json`:
+Then build and install POSANT's `core/` against it:
 
-```json
-{
-  "name": "my-simulation",
-  "version": "0.1.0",
-  "dependencies": ["<port>"]
-}
+```bash
+git clone https://github.com/swarm-routing/POSANT.git
+cmake -S POSANT/core -B POSANT/build/pkg -DCMAKE_BUILD_TYPE=Release \
+  -DPOSANT_CORE_INSTALL=ON -DPOSANT_CORE_TESTS=OFF -DCMAKE_PREFIX_PATH="$PREFIX"
+cmake --build POSANT/build/pkg -j
+cmake --install POSANT/build/pkg --prefix "$PREFIX"
 ```
 
-`vcpkg-configuration.json` takes the port from the org's registry and
-vcpkg's helper ports from the builtin one; each `baseline` is a commit of
-that registry (`git -C "$VCPKG_ROOT" rev-parse HEAD` for the builtin one,
-the registry's `main` for ours):
-
-```json
-{
-  "default-registry": {
-    "kind": "builtin",
-    "baseline": "<vcpkg commit>"
-  },
-  "registries": [
-    {
-      "kind": "git",
-      "repository": "https://github.com/swarm-routing/vcpkg-registry",
-      "baseline": "<vcpkg-registry commit>",
-      "packages": ["swarm-core", "<port>"]
-    }
-  ]
-}
-```
-
-`CMakeLists.txt`:
+The install holds `lib/libposant_core.a`, the headers under `include/posant-core/` and the package under `lib/cmake/posant-core/`. Use it from your project:
 
 ```cmake
-cmake_minimum_required(VERSION 3.28)
+cmake_minimum_required(VERSION 3.20)
 project(my-simulation CXX)
-set(CMAKE_CXX_STANDARD 20)
-find_package(<port> CONFIG REQUIRED)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(posant-core CONFIG REQUIRED)
 add_executable(my-simulation main.cc)
-target_link_libraries(my-simulation PRIVATE <imported target>)
+target_link_libraries(my-simulation PRIVATE posant::core)
 ```
-
-Configure with the vcpkg toolchain, which installs the manifest's ports
-first:
 
 ```bash
-cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
-cmake --build build -j
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$PREFIX"
+cmake --build build
 ```
 
-A minimal `main.cc` that uses the library, and what it prints.
+The repository's own scratch consumer, `core/test/consumer-package`, does this and prints the version. With the install above it prints `consumer: ok (posant-core 0.0.0)`:
+
+```bash
+cmake -S POSANT/core/test/consumer-package -B POSANT/build/consumer -DCMAKE_PREFIX_PATH="$PREFIX"
+cmake --build POSANT/build/consumer && POSANT/build/consumer/consumer
+```
+
+## Build and test from a checkout
+
+For development, `make core-test` fetches swarm-core at `swarm-core.lock`'s tag into `~/.cache/swarm-routing/swarm-core`, builds `core/` with strict warnings as errors and runs ctest (`1/1 posant-core Passed` today). With a vcpkg checkout, `make core-test VCPKG_ROOT=/path/to/vcpkg` takes swarm-core from its vcpkg port, as CI does (not run in this guide: the sandbox it was written in had no vcpkg).
 
 ## ns-3
 
-One subsection per ns-3 release this repository supports (the releases its
-CI builds on), newest first. Each is a complete example install.
-
-### ns-3.49
-
-- **Required tools**: the compiler and CMake above, Python 3, Git, Ninja or
-  Make; what ns-3 itself requires for the modules this one depends on.
-- **Optional tools**: the `ns3-dev` container image (everything preinstalled),
-  `ccache`, `gdb`, NetAnim, Python bindings; what each adds.
-- **Install**: the commands, from a clean machine to a run of the module's
-  example, with the ns-3 release tag and this repository's release tag:
-
-```bash
-git clone --branch ns-3.49 --depth 1 https://gitlab.com/nsnam/ns-3-dev.git ns-3
-git clone --branch v<version> --depth 1 https://github.com/swarm-routing/POSANT.git ns-3/contrib/posant
-cd ns-3
-./ns3 configure --enable-examples --enable-tests
-./ns3 build
-./test.py --suite=posant
-```
-
-- **Or the container**: `docker run --rm -it ghcr.io/swarm-routing/ns3-dev:3.49`
-  and the commands that build this module in it.
-- **Known bugs on this release**: the IDs from the table below that affect it,
-  and what this repository does about each.
+No ns-3 module exists yet; it is planned in #3. This section gets one subsection per supported ns-3 release once it does.
 
 ## OMNeT++
 
-Not supported yet: swarm-adapter-omnet adds it. This section gets one
-subsection per OMNeT++ release once a release of this repository supports it.
+Not supported yet: swarm-adapter-omnet adds it. This section gets one subsection per OMNeT++ release once a release of this repository supports it.
 
 ## Known simulator bugs
 
@@ -149,5 +103,9 @@ Fixed upstream, but present in an older ns-3 release you may still pin:
 
 ## Troubleshooting
 
-The failures people meet installing this repository (a missing port, a
-baseline without the version, an ns-3 configure error) and their fixes.
+- **`Could not find a package configuration file provided by "swarm-core"`** when configuring `core/`: swarm-core is not installed where CMake looks. Install it as above and pass `-DCMAKE_PREFIX_PATH="$PREFIX"`, or configure with `-DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"` to take it from its vcpkg port, or `-DSWARM_CORE_DIR=<swarm-core>/core` for a checkout (development only).
+- **`POSANT_CORE_INSTALL needs swarm-core from its package, not SWARM_CORE_DIR`**: the install rules link an installed swarm-core. Do not set `SWARM_CORE_DIR` with `-DPOSANT_CORE_INSTALL=ON`, or add `-DPOSANT_CORE_SWARM_CORE_FROM_PACKAGE=ON`.
+- **`Could not find a package configuration file provided by "posant-core"`** in your project: the install prefix is not on `CMAKE_PREFIX_PATH`, or the install step was skipped (configure `core/` with `-DPOSANT_CORE_INSTALL=ON`).
+- **The package version is not accepted**: before 1.0 a `0.y` release satisfies a request for `0.y` only, for `posant-core` and for the `swarm-core` it was built against.
+- **A compile error about the C++ standard**: `core/` builds as C++23 (`CMAKE_CXX_STANDARD 23`); use GCC 13 or Clang 18 or newer.
+- **`vcpkg install` cannot find `posant-core`**: the port arrives with the first release (see above).
