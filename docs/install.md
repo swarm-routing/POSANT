@@ -25,10 +25,10 @@ First install swarm-core (the tag `swarm-core.lock` names, `v2.2.0` today) to a 
 export PREFIX="$HOME/posant-prefix"
 git clone --branch v2.2.0 --depth 1 https://github.com/swarm-routing/swarm-core.git
 # the tag must still name the commit swarm-core.lock pins (SWARM_CORE_COMMIT)
-test "$(git -C swarm-core rev-parse HEAD)" = c54cbbcd97b8277db6423ddd070a214f407aeda5
-cmake -S swarm-core/core -B swarm-core/build -DCMAKE_BUILD_TYPE=Release -DSWARM_CORE_TESTS=OFF -DSWARM_CORE_INSTALL=ON
-cmake --build swarm-core/build -j
-cmake --install swarm-core/build --prefix "$PREFIX"
+test "$(git -C swarm-core rev-parse HEAD)" = c54cbbcd97b8277db6423ddd070a214f407aeda5 &&
+  cmake -S swarm-core/core -B swarm-core/build -DCMAKE_BUILD_TYPE=Release -DSWARM_CORE_TESTS=OFF -DSWARM_CORE_INSTALL=ON &&
+  cmake --build swarm-core/build -j &&
+  cmake --install swarm-core/build --prefix "$PREFIX"
 ```
 
 Then build and install POSANT's `core/` against it:
