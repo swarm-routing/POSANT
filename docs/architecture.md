@@ -1,0 +1,143 @@
+# Architecture
+
+How POSANT is built: its layers, the ports between them, and which class
+does what. For someone about to read or change the code. Where it sits in
+the org: [the org's architecture](https://github.com/swarm-routing/.github/blob/main/docs/architecture.md).
+
+POSANT is the position-based ant colony routing algorithm of Kamali &
+Opatrny ([KO08](https://doi.org/10.4304/jnw.3.4.31-41)). `core/` is **v0
+from secondary sources** (AGENTS.md golden rule 11): it is written from the
+first author's master's thesis, [K07t](https://spectrum.library.concordia.ca/id/eprint/975539/)
+ch. 5, not the papers, and claims no paper fidelity. Every mechanism below
+has its row, source and status in [`fidelity.md`](fidelity.md).
+
+## Layers
+
+```mermaid
+flowchart TB
+    host["host: ns-3 module (not written yet, #3)"] -.-> adapter["adapter: converts headers, runs the tick timer,<br/>executes Actions, owns queues"]
+    adapter -->|"receive / linkDown / tick / sendData"| router["core/: posant::core::Router"]
+    router -->|"Actions: Send, Deliver"| adapter
+    router -->|"IRng, INeighborProvider, Locate"| ports["ports the adapter implements"]
+    router --> sc["swarm-core core/ (vcpkg port): PheromoneTable,<br/>DedupHistory, rouletteSelect, WireWriter / WireReader"]
+```
+
+- **`core/`** (`MIT OR GPL-2.0-only`) is the whole algorithm for one node.
+  It includes only the C++ standard library, its own files and swarm-core's
+  dual-licensed `core/` (golden rules 2 and 10): no simulator header, no
+  clock, no random source of its own. Time is an argument of every call,
+  randomness comes through `IRng`, neighbours through `INeighborProvider`,
+  positions through `Locate`.
+- **The adapter** does not exist yet (#3). It is to hand the core received
+  headers, link failures and a periodic tick, carry out the `Action`s it
+  returns, and own timers and queues. Its tick period is the interval of
+  [K07t] Alg. 1 (`fidelity.md`, Parameters, "Interval (tick)").
+- **swarm-core** comes from its vcpkg port at the release `swarm-core.lock`
+  names (AGENTS.md "How this repository gets swarm-core").
+
+### Ports used from swarm-core
+
+| Port or structure | swarm-core file | What POSANT uses it for |
+|---|---|---|
+| `swarm::core::IRng` | `core/swarm-ports.h` | Every next-hop draw ([K07t] eq. 2), seeded by the host (golden rule 5). |
+| `swarm::core::INeighborProvider` | `core/swarm-ports.h` | The node's current neighbours, for zones, trail initialisation and no-route messages. |
+| `swarm::core::PheromoneTable` | `core/swarm-pheromone-table.h` | The pheromone table, keyed (destination, neighbour), capped by `Config::pheromoneCapacity`. |
+| `swarm::core::DedupHistory` | `core/swarm-dedup-history.h` | Data packets seen, for the broken-mode loop guard, capped by `Config::dataHistoryCapacity`. |
+| `swarm::core::rouletteSelect` | `core/swarm-selection.h` | The roulette of [K07t] eq. 2 over a zone's or all neighbours' trails. |
+| `swarm::core::WireWriter`, `WireReader` | `core/swarm-wire.h` | The bounds-checked little-endian codec of `Header` (golden rule 3). |
+| `swarm::core::NodeAddress`, `Time` | `core/swarm-types.h` | Addresses (`std::int32_t`) and time (`double`, seconds). |
+
+Positions do not come through a swarm-core port yet: `Router` takes a
+`Locate` function, `NodeAddress` → `std::optional<Vec3>`, from the adapter
+(`core/posant-router.h`). swarm-core's location port
+(`ILocationProvider`, swarm-routing/swarm-core#71) is not used by `core/`
+yet; until it is, a node or destination with no known position counts as
+zone 2 (`fidelity.md`, Mechanisms, "A neighbour or destination with no
+known position").
+
+## Classes and ports
+
+Class documentation: [swarm-routing.github.io/POSANT/api/](https://swarm-routing.github.io/POSANT/api/).
+
+| Class or port | File | What it does | Concept |
+|---|---|---|---|
+| [`posant::core::Router`](https://swarm-routing.github.io/POSANT/api/classposant_1_1core_1_1Router.html) | [`core/posant-router.h`](../core/posant-router.h), [`.cc`](../core/posant-router.cc) | One node: `sendData` queues data at a source; `receive` handles forward ants, backward ants, data and no-route messages; `linkDown` enters broken mode; `tick` sends the source's ants or data, evaporates and drops idle destinations. Holds the pheromone table, the BR table, the per-destination source state (window, open zones, queue) and the mode. | [K07t] ch. 5, Alg. 1 |
+| [`posant::core::Action`](https://swarm-routing.github.io/POSANT/api/structposant_1_1core_1_1Action.html) | [`core/posant-router.h`](../core/posant-router.h) | What the adapter does next: `Send` a `Header` to a neighbour, or `Deliver` a data packet to this node. | — |
+| `posant::core::Mode` | [`core/posant-router.h`](../core/posant-router.h) | `Regular` or `Broken`; broken lasts `Config::brokenHold` after a link failure. | [K07t] §5.5 |
+| `posant::core::Locate` | [`core/posant-router.h`](../core/posant-router.h) | The position port until swarm-core's is used: a node's `Vec3`, or nothing. | [K07t] p. 9 |
+| [`posant::core::Config`](https://swarm-routing.github.io/POSANT/api/structposant_1_1core_1_1Config.html) | [`core/posant-config.h`](../core/posant-config.h) | Every parameter, with its default; see [configuration.md](configuration.md). | [K07t] Table 1 |
+| [`posant::core::zoneOf`](https://swarm-routing.github.io/POSANT/api/posant-zone_8h.html), `Zone`, [`Vec3`](https://swarm-routing.github.io/POSANT/api/structposant_1_1core_1_1Vec3.html) | [`core/posant-zone.h`](../core/posant-zone.h), [`.cc`](../core/posant-zone.cc) | The zone (1, 2 or 3) of a neighbour from the angle between self→neighbour and self→destination; in 3D the zones are cones (repo choice), with z = 0 the 2D rule. | [K07t] §5.1 |
+| [`posant::core::Header`](https://swarm-routing.github.io/POSANT/api/structposant_1_1core_1_1Header.html), `PacketType`, [`encode`, `decode`](https://swarm-routing.github.io/POSANT/api/posant-header_8h.html) | [`core/posant-header.h`](../core/posant-header.h), [`.cc`](../core/posant-header.cc) | The one ant and data header and its codec ([Wire format](#wire-format)). | [K07t] ch. 5 (fields) |
+| [`posant::core::version`](https://swarm-routing.github.io/POSANT/api/posant-version_8h.html) | [`core/posant-version.h`](../core/posant-version.h), [`.cc`](../core/posant-version.cc) | The `posant-core` package version it was built as. | — |
+
+The tests are in [`core/test/`](../core/test/): `test-zone.cc`,
+`test-header.cc` (roundtrip and malformed input) and `test-router.cc`, run by
+`run-core-tests.cc` under ctest. `posant-net.h` is a tiny deterministic
+network (fixed positions, explicit links, a seeded `TestRng`) that sends
+every header through `encode` and `decode`; `consumer-package/` builds a
+scratch consumer of the installed `posant-core` package.
+
+## Data flow
+
+One route, from the first data packet at source S to delivery at
+destination D through a relay R. Each arrow from `Router` is an `Action`
+the adapter carries out.
+
+```mermaid
+sequenceDiagram
+    participant AS as adapter at S
+    participant S as Router S
+    participant R as Router R
+    participant D as Router D
+    AS->>S: sendData(D)
+    AS->>S: tick()
+    Note over S: no trail for D: initialise ν1, ν2, ν3 by zone
+    S->>R: Send Forward (zone i, seq, hops 1), one per open zone
+    Note over R: BR table: (S, seq) → previous hop; eq. 2 picks next
+    R->>D: Send Forward
+    D->>R: Send Backward (same seq, hops 1)
+    Note over R: φ_RD += w(zone) · g(d); BR entry consumed
+    R->>S: Send Backward
+    Note over S: φ_SR += w · g(d); zone i window gets the hop count
+    AS->>S: tick() (later)
+    Note over S: σ_i < t: zone i converged, sends Data; zones longer than α_i + c close
+    S->>R: Send Data
+    R->>D: Send Data
+    Note over D: Deliver
+```
+
+Every `tick` also multiplies every trail by μ ([K07t] eq. 5) and drops the
+trails and BR entries of a destination idle past `Config::trailTimeout`.
+On `linkDown(B)` the node enters broken mode and erases B's trails; a node
+left with no trail for a destination sends `NoRoute` to its neighbours,
+which act as if their link to it broke, and a source left with none
+restarts route establishment ([K07t] §5.5).
+
+## Wire format
+
+One header for every packet: `posant::core::Header`
+([`core/posant-header.h`](../core/posant-header.h)), a POD encoded
+little-endian through swarm-core's `WireWriter` and `WireReader` (golden
+rule 3). `kWireVersion` is `1`; `kHeaderSize` is 17 bytes:
+
+| Field | Bytes | Meaning |
+|---|---|---|
+| version | 1 | `kWireVersion` |
+| type | 1 | `PacketType`: `Forward` 1, `Backward` 2, `Data` 3, `NoRoute` 4 |
+| zone | 1 | The source's zone (0..2) the packet left from |
+| source | 4 | `NodeAddress` |
+| destination | 4 | `NodeAddress` |
+| seq | 4 | The source's sequence number |
+| hops | 2 | Hops made on arrival: forward ants and data from the source, backward ants from the destination |
+
+`decode` returns nothing for a wrong version, an unknown type, a zone above
+2, too few or trailing bytes. The fields are the ones [K07t] ch. 5 names;
+the layout is a repo choice (`fidelity.md`, "Ant and data headers") that
+waits on the papers (#24).
+
+## Decisions
+
+- [ADR-0001](adr/0001-record-architecture-decisions.md): record architecture
+  decisions. No POSANT-specific ADR yet; the v0 basis is the maintainer's
+  decision on #24, recorded in [`fidelity.md`](fidelity.md) and AGENTS.md
+  golden rule 11.
