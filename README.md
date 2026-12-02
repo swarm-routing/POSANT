@@ -52,7 +52,7 @@ sequenceDiagram
 
 A node splits its neighbours into three zones by the angle between the direction to the neighbour and the direction to the destination; in 3D the zones are cones about the destination's direction (a repo choice). A source with no trail starts every link at its zone's initial pheromone, so ants favour the destination's direction, then sends forward ants from each zone. Each hop draws the next by pheromone; the destination answers each forward ant with a backward ant that retraces the path and deposits pheromone by path length, and trails evaporate every tick.
 
-The source keeps a window of each zone's path lengths: once a zone's deviation falls below a threshold it sends data there instead of ants, and closes a zone much longer than another converged one. A broken link puts a node in broken mode; a node left with no trail tells its neighbours there is no route. In full: [docs/architecture.md](docs/architecture.md).
+The source keeps a window of each zone's path lengths: once a zone's deviation falls below a threshold it sends data there instead of ants, and closes a zone much longer than another converged one. A broken link puts a node in broken mode. A source with queued data that is left with no trail restarts route establishment and suspends its data; any other node left with no trail tells its neighbours there is no route. In full: [docs/architecture.md](docs/architecture.md).
 
 ## Configuration
 
