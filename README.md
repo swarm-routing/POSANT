@@ -11,13 +11,76 @@
 | Community & docs | [![Colony Arena: POSANT](https://img.shields.io/badge/Colony%20Arena-project%20page-orange)](https://swarm-routing.github.io/projects/POSANT/) [![Open RCAPA](https://img.shields.io/github/issues/swarm-routing/POSANT/rcapa?label=open%20RCAPA&color=blue)](https://github.com/swarm-routing/POSANT/blob/main/docs/rcapa/README.md) [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-yellow)](https://www.conventionalcommits.org) |
 <!-- org-sync:end badges -->
 
-POSANT (position-based ant colony routing) as a standalone swarm routing protocol for geographic and 3D networks: UAV swarms, FANETs and GPS-equipped outdoor meshes. It will use swarm-core's `ILocationProvider` port for positions and directional zoning in 2D and 3D.
+POSANT (position-based ant colony routing) is the reactive ant colony routing algorithm of Kamali & Opatrny ([ICWMC 2007](https://doi.org/10.1109/icwmc.2007.68); [Journal of Networks, 2008](https://doi.org/10.4304/jnw.3.4.31-41)), which steers its ants by the positions of nodes. This repository implements it as a simulator-free `core/` on [swarm-core](https://github.com/swarm-routing/swarm-core), with an ns-3 module to follow. It is for geographic and 3D networks: UAV swarms, FANETs and GPS-equipped outdoor meshes, with directional zoning in 2D and 3D.
 
-POSANT is the algorithm of Kamali & Opatrny ([ICWMC 2007](https://doi.org/10.1109/icwmc.2007.68); [Journal of Networks, 2008](https://doi.org/10.4304/jnw.3.4.31-41)): a reactive ant colony routing algorithm that combines ant colony optimization with the positions of nodes.
+## Status
 
-**Status: v0 from secondary sources.** Neither paper is openly available, so the fidelity sheet ([docs/fidelity.md](docs/fidelity.md)) is written from the first author's open master's thesis ([Kamali, Concordia University, 2007](https://spectrum.library.concordia.ca/id/eprint/975539/)) and an open review, by the maintainer's decision on [#24](https://github.com/swarm-routing/POSANT/issues/24#issuecomment-7147106974). It claims no fidelity to the papers, and the rows that wait on them are listed at its end. `core/` holds the v0 router built from the sheet (simulator-free C++23 on swarm-core, with its tests); there is no ns-3 adapter yet. Nothing is released on this basis. The release ladder is [docs/roadmap.md](docs/roadmap.md); the plan is #3 and swarm-routing/.github#672.
+**v0 from secondary sources; not released.** Neither paper is openly available, so the fidelity sheet ([docs/fidelity.md](docs/fidelity.md)) is written from the first author's open master's thesis ([Kamali, Concordia University, 2007](https://spectrum.library.concordia.ca/id/eprint/975539/)) and an open review, by the maintainer's decision on [#24](https://github.com/swarm-routing/POSANT/issues/24#issuecomment-7147106974). It claims no fidelity to the papers, and the rows that wait on them are listed at its end.
 
-To build and install `core/`, see the install guide, [docs/install.md](docs/install.md). The class documentation (Doxygen) is published at [swarm-routing.github.io/POSANT/api/](https://swarm-routing.github.io/POSANT/api/).
+- Works: `core/` holds the v0 router built from the sheet (zones, ants, pheromone, source convergence, regular and broken modes, the versioned header), with its tests, and installs as the CMake package `posant-core`.
+- Not yet: positions come through `core/`'s own `Locate` function, not swarm-core's location port (#83); there is no ns-3 adapter (#3) and no benchmark, so no anchor gate (golden rule 6) is cleared.
+
+The release ladder is [docs/roadmap.md](docs/roadmap.md); the plan is #3 and swarm-routing/.github#672.
+
+## Quick start
+
+`core/` alone, on swarm-core at the release `swarm-core.lock` names (fetched into `~/.cache`), with CI's strict warnings:
+
+```bash
+git clone https://github.com/swarm-routing/POSANT.git && cd POSANT
+make core-test
+```
+
+ctest ends with `100% tests passed, 0 tests failed out of 1`: the one ctest case runs every zone, header and router test. Installing `core/` as a package: [docs/install.md](docs/install.md); the other targets: [docs/development.md](docs/development.md).
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant S as Source
+    participant R as Relay
+    participant D as Destination
+    Note over S: no trail for D: pheromone by zone (ν1 ≥ ν2 ≥ ν3)
+    S->>R: forward ant, one per zone per tick
+    R->>D: forward ant (next hop drawn by pheromone)
+    D-->>R: backward ant on the reverse path
+    R-->>S: backward ant, deposits pheromone
+    Note over S: zone converged (σ < t): send data
+    S->>R: data
+    R->>D: data
+```
+
+A node splits its neighbours into three zones by the angle between the direction to the neighbour and the direction to the destination; in 3D the zones are cones about the destination's direction (a repo choice). A source with no trail starts every link at its zone's initial pheromone, so ants favour the destination's direction, then sends forward ants from each zone. Each hop draws the next by pheromone; the destination answers each forward ant with a backward ant that retraces the path and deposits pheromone by path length, and trails evaporate every tick.
+
+The source keeps a window of each zone's path lengths: once a zone's deviation falls below a threshold it sends data there instead of ants, and closes a zone much longer than another converged one. A broken link puts a node in broken mode; a node left with no trail tells its neighbours there is no route. In full: [docs/architecture.md](docs/architecture.md).
+
+## Configuration
+
+The parameters a first user changes, fields of `posant::core::Config`:
+
+- `initialPheromone` (default `{20, 1, 1}`): ν1, ν2, ν3, the initial pheromone of zones 1–3; how strongly ants favour the destination's direction.
+- `evaporation` (default `0.95` per tick): μ, the pheromone kept each tick.
+- `sigmaThreshold` (default `1` hop): t, the deviation under which a zone has converged and gets data.
+- `window` (default `50` backward ants): the window σ and α are computed over.
+
+```cpp
+posant::core::Config config;
+config.evaporation = 0.90;
+```
+
+Every parameter, its default and where it comes from: [docs/configuration.md](docs/configuration.md).
+
+## Documentation
+
+| Page | What it answers |
+|---|---|
+| [docs/README.md](docs/README.md) | The map of every page. |
+| [docs/architecture.md](docs/architecture.md) | The layers and ports, each class with its file. |
+| [docs/configuration.md](docs/configuration.md) | Every parameter: default, unit, source. |
+| [docs/fidelity.md](docs/fidelity.md) | What matches the sources, and every repo choice and unknown. |
+| [docs/install.md](docs/install.md) | Building and installing `core/`. |
+| [Class documentation](https://swarm-routing.github.io/POSANT/api/) | Every public class, port and function. |
+| [Project page](https://swarm-routing.github.io/projects/POSANT/) | The project on the org's site. |
 
 <!-- org-sync:begin develop -->
 ## Develop

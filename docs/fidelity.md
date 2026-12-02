@@ -111,6 +111,7 @@ generated from it (`fidelity.py bib sources`).
 | Trail idle timeout | 5 s | repo choice: [K07t] p. 33 says "in the order of seconds" | |
 | Broken-mode hold | 50 ms | repo choice: [K07t] pp. 40–41 says "in the order of milliseconds" | |
 | Interval (tick) | 100 ms | repo choice: [K07t] counts "clock" steps with no duration (Fig. 12, p. 43) | the adapter's timer period |
+| Pheromone table size | 4096 (destination, neighbour) entries | repo choice: org rule 7 keeps bounded structures bounded; [K07t] §5.2, p. 33 gives the table no size | a new entry is refused when the table is full (swarm-core's `PheromoneTable`), so that link gets no trail |
 | BR table and duplicate-history size | 1024 entries | repo choice: org rule 7 keeps bounded structures bounded | |
 | Source data queue | 64 packets | repo choice: org rule 7 | |
 
