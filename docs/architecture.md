@@ -61,7 +61,7 @@ Class documentation: [swarm-routing.github.io/POSANT/api/](https://swarm-routing
 
 | Class or port | File | What it does | Concept |
 |---|---|---|---|
-| [`posant::core::Router`](https://swarm-routing.github.io/POSANT/api/classposant_1_1core_1_1Router.html) | [`core/posant-router.h`](../core/posant-router.h), [`.cc`](../core/posant-router.cc) | One node: `sendData` queues data at a source; `receive` handles forward ants, backward ants, data and no-route messages; `linkDown` enters broken mode; `tick` sends the source's ants or data, evaporates and drops idle destinations. Holds the pheromone table, the BR table, the per-destination source state (window, open zones, queue) and the mode. | [K07t] ch. 5, Alg. 1 |
+| [`posant::core::Router`](https://swarm-routing.github.io/POSANT/api/classposant_1_1core_1_1Router.html) | [`core/posant-router.h`](../core/posant-router.h), [`.cc`](../core/posant-router.cc) | One node: `sendData` counts one more data packet queued at a source (the core keeps the count, not the packet: the adapter holds the payload and sends it with the next `Data` action for that destination); `receive` handles forward ants, backward ants, data and no-route messages; `linkDown` enters broken mode; `tick` sends the source's ants or data, evaporates and drops idle destinations. Holds the pheromone table, the BR table, the per-destination source state (window, open zones, queue) and the mode. | [K07t] ch. 5, Alg. 1 |
 | [`posant::core::Action`](https://swarm-routing.github.io/POSANT/api/structposant_1_1core_1_1Action.html) | [`core/posant-router.h`](../core/posant-router.h) | What the adapter does next: `Send` a `Header` to a neighbour, or `Deliver` a data packet to this node. | — |
 | `posant::core::Mode` | [`core/posant-router.h`](../core/posant-router.h) | `Regular` or `Broken`; broken lasts `Config::brokenHold` after a link failure. | [K07t] §5.5 |
 | `posant::core::Locate` | [`core/posant-router.h`](../core/posant-router.h) | The position port until swarm-core's is used: a node's `Vec3`, or nothing. | [K07t] p. 9 |
@@ -100,7 +100,7 @@ sequenceDiagram
     R->>S: Send Backward
     Note over S: φ_SR += w · g(d); zone i window gets the hop count
     AS->>S: tick() (later)
-    Note over S: σ_i < t: zone i converged, sends Data; zones longer than α_i + c close
+    Note over S: σ_i < t: zone i converged, sends Data; a converged zone j with α_j > α_i + c closes
     S->>R: Send Data
     R->>D: Send Data
     Note over D: Deliver
@@ -109,9 +109,11 @@ sequenceDiagram
 Every `tick` also multiplies every trail by μ ([K07t] eq. 5) and drops the
 trails and BR entries of a destination idle past `Config::trailTimeout`.
 On `linkDown(B)` the node enters broken mode and erases B's trails; a node
-left with no trail for a destination sends `NoRoute` to its neighbours,
-which act as if their link to it broke, and a source left with none
-restarts route establishment ([K07t] §5.5).
+left with no trail for a destination sends `NoRoute` for that destination
+to its neighbours. A receiver erases its trail to the sender for that
+destination only (no broken mode, no other destination touched) and, left
+with no trail for it, repeats the rule; a source left with none restarts
+route establishment ([K07t] §5.5).
 
 ## Wire format
 

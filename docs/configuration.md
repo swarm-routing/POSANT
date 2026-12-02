@@ -14,8 +14,8 @@ which gives the page, table or equation and the status.
 ## How to set a parameter
 
 Every parameter is a field of `posant::core::Config`
-([`core/posant-config.h`](../core/posant-config.h)), passed by value to the
-`posant::core::Router` constructor ([architecture.md](architecture.md)).
+([`core/posant-config.h`](../core/posant-config.h)), passed by `const&` to the
+`posant::core::Router` constructor, which keeps its own copy ([architecture.md](architecture.md)).
 There is no ns-3 module yet (#3), so no ns-3 attribute, CLI flag or
 environment variable: a host sets the fields before it builds its routers.
 
@@ -34,7 +34,7 @@ behaviour of the algorithm, not an error.
 | Name | Type | Default | Unit | Range | Source | Set by |
 |---|---|---|---|---|---|---|
 | `initialPheromone` ([`core/posant-config.h`](../core/posant-config.h)) | `std::array<double, 3>` | `{20.0, 1.0, 1.0}` | none | ν1 ≥ ν2 ≥ ν3 > 0 ([K07t] §5.2) | [K07t] Table 1, p. 42; `fidelity.md` Parameters "(ν1, ν2, ν3)" | `Config` field |
-| `weight` ([`core/posant-config.h`](../core/posant-config.h)) | `std::array<double, 3>` | `{1.0, 1.0, 1.0}` | none | w1 ≥ 1, w2 = 1, w3 ≤ 1 ([K07t] eq. 4) | implementation choice: the neutral values inside eq. 4's bounds, which give no value; `fidelity.md` Parameters "(w1, w2, w3)" | `Config` field |
+| `weight` ([`core/posant-config.h`](../core/posant-config.h)) | `std::array<double, 3>` | `{1.0, 1.0, 1.0}` | none | [K07t] eq. 4: w1 ≥ 1, w2 = 1, w3 ≤ 1; usable: w3 > 0 (a weight ≤ 0 can drive a trail to ≤ 0, and `Router` never picks such a neighbour again) | implementation choice: the neutral values inside eq. 4's bounds, which give no value; `fidelity.md` Parameters "(w1, w2, w3)" | `Config` field |
 | `evaporation` ([`core/posant-config.h`](../core/posant-config.h)) | `double` | `0.95` | none | 0 < μ < 1 ([K07t] eq. 5) | [K07t] Table 1, p. 42, eq. 5; `fidelity.md` Parameters "μ" | `Config` field |
 | `sigmaThreshold` ([`core/posant-config.h`](../core/posant-config.h)) | `double` | `1.0` | hops | > 0 | [K07t] Table 1, p. 42; `fidelity.md` Parameters "t" | `Config` field |
 | `window` ([`core/posant-config.h`](../core/posant-config.h)) | `std::size_t` | `50` | packets (backward ants) | ≥ 1 (0 never converges) | [K07t] Table 1, p. 42; `fidelity.md` Parameters "window size" | `Config` field |
