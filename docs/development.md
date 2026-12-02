@@ -1,13 +1,16 @@
 # Developer guide
 
-POSANT is planned (swarm-routing/.github#672): no code is here yet, only the
-org's templates and settings. This guide says what runs today; each section
-grows with the code. What it will hold: the C++23 `core/` (plain CMake) and the ns-3 module in `ns3/`, built in an `ns3-dev` container.
+`core/` holds POSANT's v0 router, simulator-free C++23 on swarm-core's
+`core/` (plain CMake), built from secondary sources (AGENTS.md golden rule
+11; [fidelity.md](fidelity.md)). There is no ns-3 module yet: `ns3/` is
+planned in #3 and is to be built in an `ns3-dev` container. This guide says
+what runs today; each section grows with the code.
 
 ## Prerequisites
 
 GNU Make, git, Python 3.11 or newer (the org tooling `make check` fetches),
-and Docker for `make shell`. Nothing else until code lands.
+CMake 3.20 or newer and GCC 13 or Clang 18 for `core/`, and Docker for
+`make shell`.
 
 ## Get the code
 
@@ -20,12 +23,18 @@ No submodules or sibling checkouts are needed.
 
 ## Dependencies
 
-None yet. `make check` fetches swarm-routing/.github's tooling into
+`core/` builds on swarm-core's `core/` at the release `swarm-core.lock`
+names. `make core-test` fetches that tag into
+`~/.cache/swarm-routing/swarm-core`; with `VCPKG_ROOT` set it takes
+swarm-core's vcpkg port instead, as CI (AGENTS.md "How this repository gets
+swarm-core"). `make check` fetches swarm-routing/.github's tooling into
 `~/.cache/swarm-routing/dotgithub` (the licence-header gate and org-sync).
 
 ## Build
 
-Nothing to build yet: `make build` and `make test` say `no ns3/ module yet` until `ns3/` exists.
+`make core-test` configures, builds and tests `core/` with CI's strict
+warnings. `make build` says `no ns3/ module yet` until `ns3/` exists; `make
+test` runs `core-test`, then says the same.
 
 ## Test
 
