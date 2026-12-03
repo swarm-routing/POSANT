@@ -17,8 +17,8 @@ POSANT (position-based ant colony routing) is the reactive ant colony routing al
 
 **v0 from secondary sources; not released.** Neither paper is openly available, so the fidelity sheet ([docs/fidelity.md](docs/fidelity.md)) is written from the first author's open master's thesis ([Kamali, Concordia University, 2007](https://spectrum.library.concordia.ca/id/eprint/975539/)) and an open review, by the maintainer's decision on [#24](https://github.com/swarm-routing/POSANT/issues/24#issuecomment-7147106974). It claims no fidelity to the papers, and the rows that wait on them are listed at its end.
 
-- Works: `core/` holds the v0 router built from the sheet (zones, ants, pheromone, source convergence, regular and broken modes, the versioned header), with its tests, and installs as the CMake package `posant-core`.
-- Not yet: positions come through `core/`'s own `Locate` function, not swarm-core's location port (#83); there is no ns-3 adapter (#3) and no benchmark, so no anchor gate (golden rule 6) is cleared.
+- Works: `core/` holds the v0 router built from the sheet (zones, ants, pheromone, source convergence, regular and broken modes, the versioned header), with positions through swarm-core's location ports and neighbours' positions from POSANT's own headers, in 2D and 3D, with its tests, and installs as the CMake package `posant-core`.
+- Not yet: there is no ns-3 adapter (#3) and no benchmark, so no anchor gate (golden rule 6) is cleared.
 
 The release ladder is [docs/roadmap.md](docs/roadmap.md); the plan is #3 and swarm-routing/.github#672.
 

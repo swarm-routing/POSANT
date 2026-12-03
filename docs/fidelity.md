@@ -57,7 +57,8 @@ generated from it (`fidelity.py bib sources`).
 
 | Mechanism | Source | Implementation | Status |
 |---|---|---|---|
-| Each node knows its own position, its neighbours' positions and the destination's position | [K07t] p. 9; [CIS19] §2.3.1 | The adapter hands the core its own position, each neighbour's and the destination's; `core/` never reads them from a simulator (AGENTS.md rule 10) | as written; secondary: [K07t] |
+| Each node knows its own position, its neighbours' positions and the destination's position | [K07t] p. 9; [CIS19] §2.3.1 | Its own from swarm-core's `ILocationProvider::pose()`; the destination's from swarm-core's `ILocationService::lookup()` (swarm-routing/swarm-core#127, option (b)); each neighbour's from that neighbour's own headers (next row). `core/` never reads a position from a simulator (AGENTS.md rule 10) | as written; secondary: [K07t] |
+| Neighbours learn each other's positions from messages | [K07t] p. 9 | Every header carries the position of the hop that sends it (`Header::position`, rewritten at each hop; empty when that node does not know it); a `Hello` header, sent to every neighbour each `Config::helloInterval`, carries it when there is nothing else to send. The receiver keeps the latest position per current neighbour (bounded, `Config::positionCapacity`; a node no longer a neighbour is dropped each tick). The message, its period and the header field are repo choices: [K07t] p. 9 states the knowledge, not how it is exchanged | secondary: [K07t] |
 | Reactive: a route is searched only when data are to be sent from S to D; data are sent only after a route is established, and before that only forward and backward ants are exchanged | [K07t] p. 31, p. 10 | Route establishment starts on the first data packet for a destination with no pheromone | as written; secondary: [K07t] |
 | Zones: for node S and destination D, neighbour H is in zone 1 if θ_H ≤ π/4, zone 2 if π/4 < θ_H < 3π/4, zone 3 if 3π/4 ≤ θ_H ≤ π, θ_H the angle between SH and SD | [K07t] §5.1, p. 32, Fig. 11 | `zoneOf()` from the angle between the two vectors (dot product, `acos`) | as written; secondary: [K07t] |
 | The angle in 3D | repo choice: [K07t] p. 8 projects a 3D network on the ground when heights are similar; UAV swarms are not (#3) | The same angle between SH and SD as 3D vectors: the zones become cones about SD; with all z equal it is exactly the 2D rule | repo choice |
@@ -89,11 +90,11 @@ generated from it (`fidelity.py bib sources`).
 | Loop guard: a node in broken mode that receives a packet for the second time sends the no-route message | [K07t] §5.5, p. 40 | A packet seen again (same source and sequence number) in broken mode triggers it | as written; secondary: [K07t] |
 | The source losing its last trail for D (a break, or a no-route message) restarts route establishment and suspends data until a new route is found | [K07t] §5.5, p. 40 | The source's per-destination state is reset to establishing | as written; secondary: [K07t] |
 | Broken mode returns to regular a time "in the order of milliseconds" after the failure is detected | [K07t] §5.5, pp. 40–41 | `Config::brokenHold` | as written; secondary: [K07t] (value: repo choice, below) |
-| A neighbour or destination with no known position | repo choice: [K07t] p. 9 assumes every position is known | The neighbour counts as zone 2 (no direction); positions come from the adapter until swarm-core's location port (swarm-routing/swarm-core#71) | repo choice |
+| A neighbour or destination with no known position | repo choice: [K07t] p. 9 assumes every position is known | The neighbour counts as zone 2 (no direction): this node's pose unknown (`pose()` empty), the destination unknown to the location service (`lookup()` empty, or no service: `NullLocationService`), or a neighbour not heard from yet (a trail initialised before its first header keeps ν2) | repo choice |
 | A data packet seen twice in regular mode | repo choice: [K07t] §5.5 acts on a repeat only in broken mode | Forwarded again; the hop limit ends a loop | repo choice |
 | Hop limit on forward ants and data | repo choice: [K07t] gives no TTL; a stochastic next hop can loop | `Config::maxHops` = 64 | repo choice |
 | The source's own forward ants in its BR table | repo choice: so an ant that loops back to its source is a repeated ant there too | Recorded at launch | repo choice |
-| Ant and data headers | repo choice: [K07t] names the fields (type, source, destination, sequence number, path length) but no layout | One POD header, little-endian, leading version byte (org rule 3): version, type, zone, source, destination, sequence number, hops | repo choice |
+| Ant and data headers | repo choice: [K07t] names the fields (type, source, destination, sequence number, path length) but no layout | One POD header, little-endian, leading version byte (org rule 3), version 2: version, type (`Hello` added), zone, source, destination, sequence number, hops, the sending hop's position (a flag and x, y, z as f64) | repo choice |
 | A paper differing from [K07t] on any row | unknown | — | unknown: waits on [KO08] and [KO07] (#24) |
 
 ## Parameters
@@ -111,6 +112,8 @@ generated from it (`fidelity.py bib sources`).
 | Trail idle timeout | 5 s | repo choice: [K07t] p. 33 says "in the order of seconds" | |
 | Broken-mode hold | 50 ms | repo choice: [K07t] pp. 40–41 says "in the order of milliseconds" | |
 | Interval (tick) | 100 ms | repo choice: [K07t] counts "clock" steps with no duration (Fig. 12, p. 43) | the adapter's timer period |
+| Hello interval | 1 s | repo choice: [K07t] p. 9 has neighbours know each other's positions and gives no beacon period | ten ticks; any other header refreshes a position in between |
+| Neighbour position table size | 256 neighbours | repo choice: org rule 7 | a new neighbour is refused when the table is full, and counts as zone 2 |
 | Pheromone table size | 4096 (destination, neighbour) entries | repo choice: org rule 7 keeps bounded structures bounded; [K07t] §5.2, p. 33 gives the table no size | a new entry is refused when the table is full (swarm-core's `PheromoneTable`), so that link gets no trail |
 | BR table and duplicate-history size | 1024 entries | repo choice: org rule 7 keeps bounded structures bounded | |
 | Source data queue | 64 packets | repo choice: org rule 7 | |
@@ -133,4 +136,4 @@ Every `secondary: [K07t]` row above needs the `paper` basis from [KO08]
 (and [KO07] for deviations), and these need a value or a rule from them:
 (w1, w2, w3); c; the trail idle timeout; the broken-mode hold; a neighbour
 that appears after trails exist; data before convergence; the d = 0 case;
-the header layout; and the evaluation behind the anchor.
+the header layout; how neighbours exchange positions and the Hello interval; and the evaluation behind the anchor.

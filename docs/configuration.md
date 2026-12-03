@@ -23,7 +23,7 @@ environment variable: a host sets the fields before it builds its routers.
 posant::core::Config config;          // the defaults below
 config.evaporation = 0.90;            // mu
 config.initialPheromone = {20.0, 20.0, 1.0};
-posant::core::Router router(self, config, rng, neighbours, locate);
+posant::core::Router router(self, config, rng, neighbours, location, locationService);
 ```
 
 `core/` checks none of the ranges below; a value outside one is undefined
@@ -44,6 +44,8 @@ behaviour of the algorithm, not an error.
 | `trailTimeout` ([`core/posant-config.h`](../core/posant-config.h)) | `swarm::core::Time` | `5.0` | s | > 0 | implementation choice: [K07t] p. 33 says "in the order of seconds"; `fidelity.md` Parameters "Trail idle timeout" | `Config` field |
 | `brokenHold` ([`core/posant-config.h`](../core/posant-config.h)) | `swarm::core::Time` | `0.05` | s | ≥ 0 | implementation choice: [K07t] pp. 40–41 says "in the order of milliseconds"; `fidelity.md` Parameters "Broken-mode hold" | `Config` field |
 | `maxHops` ([`core/posant-config.h`](../core/posant-config.h)) | `std::uint16_t` | `64` | hops | 1–65535 | implementation choice: [K07t] gives no TTL and a stochastic next hop can loop; `fidelity.md` Mechanisms "Hop limit on forward ants and data" | `Config` field |
+| `helloInterval` ([`core/posant-config.h`](../core/posant-config.h)) | `swarm::core::Time` | `1.0` | s | > 0 | implementation choice: [K07t] p. 9 has neighbours know each other's positions and gives no beacon period; `fidelity.md` Parameters "Hello interval" | `Config` field |
+| `positionCapacity` ([`core/posant-config.h`](../core/posant-config.h)) | `std::size_t` | `256` | neighbours | ≥ 1 | implementation choice: org golden rule 7; `fidelity.md` Parameters "Neighbour position table size" | `Config` field |
 | `pheromoneCapacity` ([`core/posant-config.h`](../core/posant-config.h)) | `std::size_t` | `4096` | entries (destination, neighbour) | ≥ 1 | implementation choice: org golden rule 7 keeps bounded structures bounded; `fidelity.md` Parameters "Pheromone table size" | `Config` field |
 | `backRoutingCapacity` ([`core/posant-config.h`](../core/posant-config.h)) | `std::size_t` | `1024` | entries | ≥ 1 | implementation choice: org golden rule 7; `fidelity.md` Parameters "BR table and duplicate-history size" | `Config` field |
 | `dataHistoryCapacity` ([`core/posant-config.h`](../core/posant-config.h)) | `std::size_t` | `1024` | entries | ≥ 1 | implementation choice: org golden rule 7; `fidelity.md` Parameters "BR table and duplicate-history size" | `Config` field |

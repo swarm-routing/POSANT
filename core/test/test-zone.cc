@@ -9,9 +9,9 @@
 #include <cmath>
 #include <numbers>
 
-using posant::core::Vec3;
 using posant::core::Zone;
 using posant::core::zoneOf;
+using swarm::core::Vec3;
 
 namespace {
 

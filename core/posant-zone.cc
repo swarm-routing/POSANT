@@ -8,7 +8,8 @@
 
 namespace posant::core {
 
-Zone zoneOf(const Vec3& self, const Vec3& neighbour, const Vec3& dest) {
+Zone zoneOf(const swarm::core::Vec3& self, const swarm::core::Vec3& neighbour,
+            const swarm::core::Vec3& dest) {
     const double ax = neighbour.x - self.x;
     const double ay = neighbour.y - self.y;
     const double az = neighbour.z - self.z;

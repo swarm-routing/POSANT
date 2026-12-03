@@ -14,9 +14,12 @@ namespace posant::core {
 using swarm::core::kInvalidAddress;
 
 Router::Router(NodeAddress self, const Config& config, swarm::core::IRng& rng,
-               const swarm::core::INeighborProvider& neighbours, Locate locate)
-    : self_(self), config_(config), rng_(rng), neighbours_(neighbours), locate_(std::move(locate)),
-      pheromone_(config.pheromoneCapacity), dataSeen_(config.dataHistoryCapacity) {}
+               const swarm::core::INeighborProvider& neighbours,
+               const swarm::core::ILocationProvider& location,
+               const swarm::core::ILocationService& locationService)
+    : self_(self), config_(config), rng_(rng), neighbours_(neighbours), location_(location),
+      locationService_(locationService), pheromone_(config.pheromoneCapacity),
+      dataSeen_(config.dataHistoryCapacity) {}
 
 std::vector<NodeAddress> Router::neighbours() const {
     std::vector<NodeAddress> n = neighbours_.neighbors();
@@ -26,13 +29,62 @@ std::vector<NodeAddress> Router::neighbours() const {
 }
 
 std::optional<Zone> Router::zoneFor(NodeAddress neighbour, NodeAddress dest) const {
-    const std::optional<Vec3> me = locate_(self_);
-    const std::optional<Vec3> n = locate_(neighbour);
-    const std::optional<Vec3> d = locate_(dest);
-    if (!me || !n || !d) {
+    // [K07t] p. 9: this node's position (ILocationProvider), the
+    // neighbour's (heard from its headers) and the destination's
+    // (ILocationService, swarm-routing/swarm-core#127).
+    const std::optional<swarm::core::GeoPose> me = location_.pose();
+    const auto n = positions_.find(neighbour);
+    const std::optional<swarm::core::GeoPose> d = locationService_.lookup(dest);
+    if (!me || n == positions_.end() || !d) {
         return std::nullopt;
     }
-    return zoneOf(*me, *n, *d);
+    return zoneOf(me->position, n->second, d->position);
+}
+
+std::optional<swarm::core::Vec3> Router::neighbourPosition(NodeAddress neighbour) const {
+    const auto it = positions_.find(neighbour);
+    return it == positions_.end() ? std::nullopt : std::optional(it->second);
+}
+
+void Router::hear(NodeAddress from, const std::optional<swarm::core::Vec3>& position) {
+    if (!position) {
+        return;
+    }
+    const auto it = positions_.find(from);
+    if (it != positions_.end()) {
+        it->second = *position;
+    } else if (positions_.size() < config_.positionCapacity) {
+        // A new neighbour is refused when the table is full (org rule 7).
+        positions_.emplace(from, *position);
+    }
+}
+
+void Router::stamp(std::vector<Action>& out) const {
+    // Every header this node sends carries its own position, so its
+    // neighbours learn it from any message, not only from Hellos.
+    const std::optional<swarm::core::GeoPose> me = location_.pose();
+    for (Action& a : out) {
+        if (a.kind == Action::Kind::Send) {
+            a.header.position = me ? std::optional(me->position) : std::nullopt;
+        }
+    }
+}
+
+void Router::hellos(Time now, std::vector<Action>& out) {
+    if (now < nextHello_) {
+        return;
+    }
+    nextHello_ = now + config_.helloInterval;
+    if (!location_.pose()) {
+        return;  // nothing to announce
+    }
+    for (NodeAddress n : neighbours()) {
+        Header h;
+        h.type = PacketType::Hello;
+        h.source = self_;
+        h.hops = 1;
+        out.push_back({Action::Kind::Send, n, h});
+    }
 }
 
 void Router::initialise(NodeAddress dest) {
@@ -106,9 +158,19 @@ bool Router::sendData(NodeAddress dest, Time now) {
 }
 
 std::vector<Action> Router::receive(NodeAddress from, const Header& h, Time now) {
+    hear(from, h.position);
+    std::vector<Action> out = handle(from, h, now);
+    stamp(out);
+    return out;
+}
+
+std::vector<Action> Router::handle(NodeAddress from, const Header& h, Time now) {
     std::vector<Action> out;
     const NodeAddress dest = h.destination;
     switch (h.type) {
+    case PacketType::Hello:
+        return out;  // its position is all it carries
+
     case PacketType::Forward: {
         touch(dest, now);
         if (dest == self_) {
@@ -216,6 +278,7 @@ std::vector<Action> Router::linkDown(NodeAddress neighbour, Time now) {
             lostTrail(dest, out);
         }
     }
+    stamp(out);
     return out;
 }
 
@@ -371,6 +434,12 @@ std::vector<Action> Router::tick(Time now) {
     if (mode_ == Mode::Broken && now >= brokenUntil_) {
         mode_ = Mode::Regular;
     }
+    // A position is kept only while its node is a neighbour.
+    const std::vector<NodeAddress> current = neighbours();
+    std::erase_if(positions_, [&current](const auto& e) {
+        return !std::binary_search(current.begin(), current.end(), e.first);
+    });
+    hellos(now, out);
     for (auto& [dest, state] : sources_) {
         if (state.queued > 0) {
             touch(dest, now);
@@ -393,6 +462,7 @@ std::vector<Action> Router::tick(Time now) {
         sources_.erase(dest);
         it = lastUse_.erase(it);
     }
+    stamp(out);
     return out;
 }
 
