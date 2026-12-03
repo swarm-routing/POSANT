@@ -147,8 +147,12 @@ rule 3). `kWireVersion` is `2` (1 had no position, #83); `kHeaderSize` is 42 byt
 `decode` returns nothing for a wrong version (version 1 included), an
 unknown type, a zone above 2, a position flag other than 0 or 1, a
 non-finite coordinate, nonzero coordinate bytes with the flag 0, too few or
-trailing bytes. The fields are the ones [K07t] ch. 5 names;
-the layout is a repo choice (`fidelity.md`, "Ant and data headers") that
+trailing bytes. Type (the ant and data kinds), source, destination, seq and
+hops are the fields [K07t] ch. 5 names. The zone, the position flag and
+coordinates, and the `Hello` type are repo choices: [K07t] p. 9 says that
+neighbours know each other's positions, not how they exchange them
+(`fidelity.md`, "Neighbours learn each other's positions from messages").
+The layout is a repo choice too (`fidelity.md`, "Ant and data headers"); it
 waits on the papers (#24).
 
 ## Decisions
