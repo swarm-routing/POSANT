@@ -3,7 +3,10 @@
 //
 // A tiny deterministic network for the core tests: nodes at fixed positions,
 // links given explicitly (irregular ranges, as [K07t] ch. 2), one hop per
-// step, no MAC. Every header goes through the wire codec on its way.
+// step, no MAC. Every header goes through the wire codec on its way. Each
+// router gets its own position through an ILocationProvider and a
+// destination's through an oracle ILocationService; neighbours' positions it
+// learns only from the headers it receives.
 
 #ifndef POSANT_TEST_NET_H
 #define POSANT_TEST_NET_H
@@ -13,6 +16,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <random>
 #include <set>
 #include <utility>
@@ -46,22 +50,38 @@ private:
     core::NodeAddress self_;
 };
 
+/// A position oracle: the pose of any node of the net. As an ILocationService
+/// it is the destination lookup; bound to one node it is that node's
+/// ILocationProvider.
+class NodeLocation : public swarm::core::ILocationProvider, public swarm::core::ILocationService {
+public:
+    NodeLocation(const Net& net, core::NodeAddress self) : net_(net), self_(self) {}
+    std::optional<swarm::core::GeoPose> pose() const override { return lookup(self_); }
+    std::optional<swarm::core::GeoPose> lookup(core::NodeAddress node) const override;
+
+private:
+    const Net& net_;
+    core::NodeAddress self_;
+};
+
 class Net {
 public:
-    explicit Net(std::vector<core::Vec3> positions, std::uint64_t seed = 1,
+    explicit Net(std::vector<swarm::core::Vec3> positions, std::uint64_t seed = 1,
                  core::Config config = {})
         : positions_(std::move(positions)), rng_(seed) {
         for (std::size_t i = 0; i < positions_.size(); ++i) {
             const auto id = static_cast<core::NodeAddress>(i);
             providers_.push_back(std::make_unique<NodeNeighbours>(*this, id));
+            locations_.push_back(std::make_unique<NodeLocation>(*this, id));
             routers_.push_back(std::make_unique<core::Router>(
-                id, config, rng_, *providers_.back(), [this](core::NodeAddress n) {
-                    return n >= 0 && static_cast<std::size_t>(n) < positions_.size()
-                               ? std::optional<core::Vec3>(positions_[n])
-                               : std::nullopt;
-                }));
+                id, config, rng_, *providers_.back(), *locations_.back(), *locations_.back()));
         }
     }
+
+    /// One interval with no traffic, once the links are made: the first
+    /// Hellos go out, so every node knows its neighbours' positions before
+    /// the first data packet ([K07t] p. 9's assumption).
+    void start() { step(); }
 
     void link(core::NodeAddress a, core::NodeAddress b) {
         links_.insert({std::min(a, b), std::max(a, b)});
@@ -113,6 +133,7 @@ public:
 
 private:
     friend class NodeNeighbours;
+    friend class NodeLocation;
     struct Msg {
         core::NodeAddress from;
         core::NodeAddress to;
@@ -131,10 +152,11 @@ private:
         }
     }
 
-    std::vector<core::Vec3> positions_;
+    std::vector<swarm::core::Vec3> positions_;
     std::set<std::pair<core::NodeAddress, core::NodeAddress>> links_;
     TestRng rng_;
     std::vector<std::unique_ptr<NodeNeighbours>> providers_;
+    std::vector<std::unique_ptr<NodeLocation>> locations_;
     std::vector<std::unique_ptr<core::Router>> routers_;
     std::vector<Msg> inFlight_;
     std::vector<core::Action> trace_;
@@ -154,6 +176,13 @@ inline std::vector<core::NodeAddress> NodeNeighbours::neighbors() const {
         }
     }
     return out;
+}
+
+inline std::optional<swarm::core::GeoPose> NodeLocation::lookup(core::NodeAddress node) const {
+    if (node < 0 || static_cast<std::size_t>(node) >= net_.positions_.size()) {
+        return std::nullopt;
+    }
+    return swarm::core::GeoPose{net_.positions_[static_cast<std::size_t>(node)], std::nullopt};
 }
 
 }  // namespace posant::test

@@ -5,7 +5,27 @@
 
 #include "swarm-wire.h"
 
+#include <bit>
+#include <cmath>
+
 namespace posant::core {
+
+namespace {
+
+bool samePosition(const std::optional<swarm::core::Vec3>& a,
+                  const std::optional<swarm::core::Vec3>& b) {
+    if (a.has_value() != b.has_value()) {
+        return false;
+    }
+    return !a || (a->x == b->x && a->y == b->y && a->z == b->z);
+}
+
+}  // namespace
+
+bool Header::operator==(const Header& o) const {
+    return type == o.type && zone == o.zone && source == o.source && destination == o.destination &&
+           seq == o.seq && hops == o.hops && samePosition(position, o.position);
+}
 
 std::vector<std::uint8_t> encode(const Header& h) {
     std::vector<std::uint8_t> out;
@@ -18,6 +38,11 @@ std::vector<std::uint8_t> encode(const Header& h) {
     w.i32(h.destination);
     w.u32(h.seq);
     w.u16(h.hops);
+    w.boolean(h.position.has_value());
+    const swarm::core::Vec3 p = h.position.value_or(swarm::core::Vec3{});
+    w.f64(p.x);
+    w.f64(p.y);
+    w.f64(p.z);
     return out;
 }
 
@@ -29,7 +54,7 @@ std::optional<Header> decode(std::span<const std::uint8_t> bytes) {
     Header h;
     const std::uint8_t type = r.u8();
     if (type < static_cast<std::uint8_t>(PacketType::Forward) ||
-        type > static_cast<std::uint8_t>(PacketType::NoRoute)) {
+        type > static_cast<std::uint8_t>(PacketType::Hello)) {
         r.fail();
     }
     h.type = static_cast<PacketType>(type);
@@ -41,9 +66,26 @@ std::optional<Header> decode(std::span<const std::uint8_t> bytes) {
     h.destination = r.i32();
     h.seq = r.u32();
     h.hops = r.u16();
+    const bool known = r.boolean();
+    const std::uint64_t bx = r.u64();
+    const std::uint64_t by = r.u64();
+    const std::uint64_t bz = r.u64();
     if (!r.atEnd()) {
         return std::nullopt;
     }
+    if (!known) {
+        // One encoding per header: an unknown position is all-zero bytes.
+        if (bx != 0 || by != 0 || bz != 0) {
+            return std::nullopt;
+        }
+        return h;
+    }
+    const swarm::core::Vec3 p{std::bit_cast<double>(bx), std::bit_cast<double>(by),
+                              std::bit_cast<double>(bz)};
+    if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)) {
+        return std::nullopt;
+    }
+    h.position = p;
     return h;
 }
 

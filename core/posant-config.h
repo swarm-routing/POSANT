@@ -39,8 +39,14 @@ struct Config {
     swarm::core::Time brokenHold = 0.05;
     /// Forward ants and data packets are dropped after this many hops (repo choice).
     std::uint16_t maxHops = 64;
+    /// A Hello with this node's position goes to every neighbour this often
+    /// (repo choice: [K07t] p. 9 has neighbours know each other's positions
+    /// and gives no beacon period).
+    swarm::core::Time helloInterval = 1.0;
     /// Bounds (org rule 7; repo choices).
     std::size_t pheromoneCapacity = 4096;
+    /// Neighbour positions learned from headers.
+    std::size_t positionCapacity = 256;
     std::size_t backRoutingCapacity = 1024;
     std::size_t dataHistoryCapacity = 1024;
     std::size_t sourceQueue = 64;

@@ -4,9 +4,12 @@
 // One POSANT node, simulator-free (AGENTS.md rule 10): v0 from secondary
 // sources, [K07t] ch. 5 (docs/fidelity.md). The adapter feeds it received
 // headers, link failures and a periodic tick, and carries out the actions it
-// returns. Positions come through a `Locate` function until swarm-core has
-// its location port (swarm-routing/swarm-core#71); neighbours through
-// swarm-core's INeighborProvider, randomness through its IRng.
+// returns. Positions come from three places (swarm-routing/swarm-core#127,
+// option (b)): its own through swarm-core's ILocationProvider, a
+// destination's through its ILocationService, a neighbour's from the
+// `position` field of that neighbour's own headers (Hello or any other).
+// Neighbours come through swarm-core's INeighborProvider, randomness through
+// its IRng.
 
 #ifndef POSANT_ROUTER_H
 #define POSANT_ROUTER_H
@@ -15,13 +18,13 @@
 #include "posant-header.h"
 #include "posant-zone.h"
 #include "swarm-dedup-history.h"
+#include "swarm-location.h"
 #include "swarm-pheromone-table.h"
 #include "swarm-ports.h"
 
 #include <array>
 #include <cstdint>
 #include <deque>
-#include <functional>
 #include <map>
 #include <optional>
 #include <utility>
@@ -31,9 +34,6 @@ namespace posant::core {
 
 using swarm::core::NodeAddress;
 using swarm::core::Time;
-
-/// A node's position, or nothing when it is not known.
-using Locate = std::function<std::optional<Vec3>(NodeAddress)>;
 
 /// What the adapter does next.
 struct Action {
@@ -54,7 +54,9 @@ enum class Mode : std::uint8_t { Regular, Broken };
 class Router {
 public:
     Router(NodeAddress self, const Config& config, swarm::core::IRng& rng,
-           const swarm::core::INeighborProvider& neighbours, Locate locate);
+           const swarm::core::INeighborProvider& neighbours,
+           const swarm::core::ILocationProvider& location,
+           const swarm::core::ILocationService& locationService);
 
     NodeAddress self() const { return self_; }
 
@@ -62,14 +64,15 @@ public:
     /// the queue is full (the packet is refused) or `dest` is this node.
     bool sendData(NodeAddress dest, Time now);
 
-    /// A header received from the neighbour `from`.
+    /// A header received from the neighbour `from`; its `position`, when set,
+    /// is `from`'s.
     std::vector<Action> receive(NodeAddress from, const Header& header, Time now);
 
     /// The link to `neighbour` broke ([K07t] §5.5).
     std::vector<Action> linkDown(NodeAddress neighbour, Time now);
 
-    /// One interval ([K07t] Alg. 1): the source's ants or data, evaporation,
-    /// idle destinations and the broken-mode hold.
+    /// One interval ([K07t] Alg. 1): the Hellos when due, the source's ants
+    /// or data, evaporation, idle destinations and the broken-mode hold.
     std::vector<Action> tick(Time now);
 
     // Read-only state, for tests and observers.
@@ -82,6 +85,9 @@ public:
     /// Data packets queued at this source for `dest`.
     std::size_t queued(NodeAddress dest) const;
     std::size_t backRoutingSize() const { return backRouting_.size(); }
+    /// The last position heard from `neighbour`, if any.
+    std::optional<swarm::core::Vec3> neighbourPosition(NodeAddress neighbour) const;
+    std::size_t knownPositions() const { return positions_.size(); }
 
 private:
     struct BackRoute {
@@ -96,6 +102,10 @@ private:
 
     std::vector<NodeAddress> neighbours() const;
     std::optional<Zone> zoneFor(NodeAddress neighbour, NodeAddress dest) const;
+    void hear(NodeAddress from, const std::optional<swarm::core::Vec3>& position);
+    void hellos(Time now, std::vector<Action>& out);
+    void stamp(std::vector<Action>& out) const;
+    std::vector<Action> handle(NodeAddress from, const Header& header, Time now);
     void initialise(NodeAddress dest);
     bool hasTrail(NodeAddress dest) const;
     NodeAddress choose(NodeAddress dest, std::optional<Zone> onlyZone);
@@ -112,9 +122,12 @@ private:
     Config config_;
     swarm::core::IRng& rng_;
     const swarm::core::INeighborProvider& neighbours_;
-    Locate locate_;
+    const swarm::core::ILocationProvider& location_;
+    const swarm::core::ILocationService& locationService_;
 
     swarm::core::PheromoneTable pheromone_;
+    std::map<NodeAddress, swarm::core::Vec3> positions_;
+    Time nextHello_ = 0.0;
     std::map<NodeAddress, Time> lastUse_;
     std::map<std::pair<NodeAddress, std::uint32_t>, BackRoute> backRouting_;
     std::deque<std::pair<NodeAddress, std::uint32_t>> backRoutingOrder_;

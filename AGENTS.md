@@ -7,17 +7,17 @@ before changing anything. Org-wide conventions:
 
 ## What this repo is
 
-**Status: v0 from secondary sources (#24's decision of 2026-11-24).** `docs/fidelity.md` is written from the first author's open master's thesis and an open review, not the papers (#24 waits on them). `core/` (epic #37, first slice #38) holds the v0 router built from it (rule 11); no ns-3 adapter yet.
+**Status: v0 from secondary sources (#24's decision of 2026-11-24).** `docs/fidelity.md` is written from the first author's open master's thesis and an open review, not the papers (#24 waits on them). `core/` (epic #37, first slice #38) holds the v0 router built from it (rule 11), taking positions through swarm-core's location ports (its own: `ILocationProvider`; a destination's: `ILocationService`) and its neighbours' from POSANT's own headers (#83); no ns-3 adapter yet.
 
-POSANT (Kamali & Opatrny: ICWMC 2007, https://doi.org/10.1109/icwmc.2007.68; Journal of Networks 3(4), 2008, https://doi.org/10.4304/jnw.3.4.31-41) as a standalone swarm routing protocol for geographic and 3D networks: UAV swarms, FANETs and GPS-equipped outdoor meshes. A reactive ant-colony algorithm that uses node positions; it is to take them from a location port (planned for swarm-core as `ILocationProvider`; not in its v2.0.0, see #38), in 2D first, a repository assumption until a paper locator confirms the papers' dimensionality (`docs/fidelity.md`), and in 3D as a stated repo choice.
+POSANT (Kamali & Opatrny: ICWMC 2007, https://doi.org/10.1109/icwmc.2007.68; Journal of Networks 3(4), 2008, https://doi.org/10.4304/jnw.3.4.31-41) as a standalone swarm routing protocol for geographic and 3D networks: UAV swarms, FANETs and GPS-equipped outdoor meshes. A reactive ant-colony algorithm that uses node positions; it takes them from swarm-core's experimental location ports (`ILocationProvider`, `ILocationService`, v2.3.0) and its neighbours' from its own wire header, in 2D first, a repository assumption until a paper locator confirms the papers' dimensionality (`docs/fidelity.md`), and in 3D as a stated repo choice.
 
 ```
 core/       simulator-agnostic algorithm + unit tests (no simulator headers; MIT OR GPL-2.0-only, core/LICENSE);
             the CMake package posant-core (imported target posant::core) on swarm-core's vcpkg port
             (vcpkg.json, vcpkg-configuration.json, at the release swarm-core.lock names):
             posant-config.h (parameters, each naming its fidelity row), posant-zone (the three zones, 2D and 3D cones),
-            posant-header (the versioned wire header), posant-router (one node: [K07t] ch. 5's ants, pheromone,
-            BR table, source convergence, regular and broken modes); test/ (ctest; posant-net.h is a tiny
+            posant-header (the versioned wire header, with the sending hop's position), posant-router (one node: [K07t] ch. 5's ants, pheromone,
+            BR table, source convergence, regular and broken modes, Hellos); test/ (ctest; posant-net.h is a tiny
             deterministic network that sends every header through the codec)
 docs/       fidelity.md (the papers -> implementation, every row sourced, a repo choice or unknown),
             references.bib (the works relied on, from Crossref), roadmap.md (the release ladder)
@@ -35,7 +35,7 @@ make core-test VCPKG_ROOT=/path/to/vcpkg   # the same on swarm-core's vcpkg port
 cmake -S core -B build/sanitized -DPOSANT_CORE_SANITIZE=ON -DSWARM_CORE_DIR=<swarm-core>/core && cmake --build build/sanitized && ctest --test-dir build/sanitized
 ```
 
-CI: `.github/workflows/core.yml` (`core-test`: `core/` with strict warnings as errors and ctest, clang-tidy with the org `.clang-tidy`, again under ASan + UBSan, then the installed package `posant-core` found by a scratch consumer; `core-format`: clang-format-18 with the org style), `swarm-core-pin.yml` (`swarm-core / pin`), plus the licence, org-sync and PR-title checks. swarm-core v2.0.0 has no `ILocationProvider` port yet: the first slice (#38) needs it there first, or a stated port of its own in `core/`.
+CI: `.github/workflows/core.yml` (`core-test`: `core/` with strict warnings as errors and ctest, clang-tidy with the org `.clang-tidy`, again under ASan + UBSan, then the installed package `posant-core` found by a scratch consumer; `core-format`: clang-format-18 with the org style), `swarm-core-pin.yml` (`swarm-core / pin`), plus the licence, org-sync and PR-title checks.
 
 <!-- org-sync:begin dependencies -->
 ## How this repository gets swarm-core and ns3-tools
