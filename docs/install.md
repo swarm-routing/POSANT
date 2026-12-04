@@ -1,6 +1,6 @@
 # Install POSANT
 
-POSANT has no release yet, so there is no published package. What a user can install today is `core/`, the simulator-free C++ library, built from source with CMake. There is no ns-3 module yet.
+POSANT's first release is [v0.1.0](https://github.com/swarm-routing/POSANT/releases/tag/v0.1.0) (2026-12-04, Zenodo [10.5281/zenodo.24834160](https://doi.org/10.5281/zenodo.24834160)), a v0 from secondary sources released ungated ([README](../README.md)). What it ships is `core/`, the simulator-free C++ library: from its vcpkg port `posant-core`, or built from source with CMake. There is no ns-3 module yet.
 
 ## Supported platforms
 
@@ -13,19 +13,19 @@ POSANT has no release yet, so there is no published package. What a user can ins
 
 ## Linux through vcpkg (manifest mode)
 
-POSANT's vcpkg port, `posant-core`, arrives with the first release: until then it is a template in [swarm-routing/vcpkg-registry](https://github.com/swarm-routing/vcpkg-registry) (`templates/posant-core/`), not a port in its `ports/`. Do not declare it in a `vcpkg.json` yet. Build and install `core/` with CMake, below.
+POSANT's vcpkg port, `posant-core`, is in [swarm-routing/vcpkg-registry](https://github.com/swarm-routing/vcpkg-registry) (`ports/posant-core/`, from v0.1.0 on; [swarm-routing/vcpkg-registry#131](https://github.com/swarm-routing/vcpkg-registry/pull/131)). Name that registry in your `vcpkg-configuration.json` for the `posant-core` and `swarm-core` packages (the registry's README shows the block), declare `posant-core` in your `vcpkg.json`, and `find_package(posant-core CONFIG REQUIRED)` gives `posant::core`. To build from source instead, use CMake, below.
 
 ## From source with CMake
 
 `core/` is a CMake package: `find_package(posant-core CONFIG REQUIRED)` gives the imported static library `posant::core`, which links `swarm::core`. Both CMake commands below ran for this guide (GCC 13.3, CMake 3.28) and CI runs similar steps (`.github/workflows/core.yml`, job `core-test`): it takes swarm-core from its vcpkg port through the vcpkg toolchain, not from the source install below.
 
-First install swarm-core (the tag `swarm-core.lock` names, `v2.2.1` today) to a prefix; its `core/` has `SWARM_CORE_INSTALL`:
+First install swarm-core (the tag `swarm-core.lock` names, `v2.3.0` today) to a prefix; its `core/` has `SWARM_CORE_INSTALL`:
 
 ```bash
 export PREFIX="$HOME/posant-prefix"
-git clone --branch v2.2.1 --depth 1 https://github.com/swarm-routing/swarm-core.git
+git clone --branch v2.3.0 --depth 1 https://github.com/swarm-routing/swarm-core.git
 # the tag must still name the commit swarm-core.lock pins (SWARM_CORE_COMMIT)
-test "$(git -C swarm-core rev-parse HEAD)" = 0cdb853111fbbc00b8217ed0f67c82549ad197c7 &&
+test "$(git -C swarm-core rev-parse HEAD)" = da601f31f88c42574b65530b8e6f8fed1f546351 &&
   cmake -S swarm-core/core -B swarm-core/build -DCMAKE_BUILD_TYPE=Release -DSWARM_CORE_TESTS=OFF -DSWARM_CORE_INSTALL=ON &&
   cmake --build swarm-core/build -j &&
   cmake --install swarm-core/build --prefix "$PREFIX"
@@ -108,4 +108,4 @@ Fixed upstream, but present in an older ns-3 release you may still pin:
 - **`Could not find a package configuration file provided by "posant-core"`** in your project: the install prefix is not on `CMAKE_PREFIX_PATH`, or the install step was skipped (configure `core/` with `-DPOSANT_CORE_INSTALL=ON`).
 - **The package version is not accepted**: before 1.0 a `0.y` release satisfies a request for `0.y` only, for `posant-core` and for the `swarm-core` it was built against.
 - **A compile error about the C++ standard**: `core/` builds as C++23 (`CMAKE_CXX_STANDARD 23`); use GCC 13 or Clang 18 or newer.
-- **`vcpkg install` cannot find `posant-core`**: the port arrives with the first release (see above).
+- **`vcpkg install` cannot find `posant-core`**: your `vcpkg-configuration.json` does not name swarm-routing/vcpkg-registry for `posant-core` and `swarm-core`, or its `baseline` is a registry commit from before the port landed (see above).
