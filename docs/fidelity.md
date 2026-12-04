@@ -14,8 +14,9 @@ or says `repo choice: <reason>`, or `unknown`. Checked by
 > written from the first author's open master's thesis [K07t], whose ch. 5
 > specifies POSANT and cites the conference paper as its own [19], cross-checked
 > against the open review [CIS19] §2.3.1. **No row claims fidelity to the
-> papers.** The anchor gate (org golden rule 6) stays open, and nothing is
-> released on this basis.
+> papers.** The anchor gate (org golden rule 6) stays open. v0.1.0 releases this v0
+> ungated, with notes that say so (maintainer decision of 2026-12-04 on
+> [#24](https://github.com/swarm-routing/POSANT/issues/24#issuecomment-7413010880)).
 
 Every row's **Status** names its basis: `paper` (read in [KO08] or [KO07]:
 none yet), `secondary: [KEY]` (read in an open source), or `repo choice`.
@@ -66,7 +67,7 @@ generated from it (`fidelity.py bib sources`).
 | Pheromone table: a pheromone value per outgoing link and destination | [K07t] §5.2, p. 33 | Table keyed (destination, neighbour) | as written; secondary: [K07t] |
 | Pheromone initialisation: when a node gets a packet for D and has no trail for D, every outgoing link AB gets ν_i, B in zone i, ν1 ≥ ν2 ≥ ν3 | [K07t] §5.2, p. 33 | `initialise()` on first use for D, from the node's current neighbours | as written; secondary: [K07t] |
 | Trails for D (and their BR entries) are deleted when no packet for D arrives for a time "in the order of seconds" | [K07t] §5.2, p. 33 | Idle timeout per destination, `Config::trailTimeout` | as written; secondary: [K07t] (value: repo choice, below) |
-| A neighbour that appears after a destination's trails exist | unknown | It gets no trail until the destination's trails are initialised again (all of them gone, or idle past the timeout); a link a node erased by a no-route message is then not silently restored | unknown: [K07t] ch. 5 does not say (HYBNET's §6.5 "Handling new links" is a different algorithm) |
+| A neighbour that appears after a destination's trails exist | repo choice: [K07t] §5.2, p. 33 initialises trails only when a node has none for D, and gives no rule for a link added later; this keeps §5.5's no-route rule sound, and the idle timeout bounds the wait (accepted on #38, 2026-12-02; a v0 repo choice under #24's decision of 2026-12-04) | It gets no trail until the destination's trails are initialised again (all of them gone, or idle past the timeout); a link a node erased by a no-route message is then not silently restored | repo choice: [K07t] ch. 5 does not say (HYBNET's §6.5 "Handling new links" is a different algorithm); re-read against [KO08] and [KO07] (#24) |
 | Next hop of a forward ant or data packet: neighbour H_i with probability p_i = φ_i / Σ_{j=1..k} φ_j over the k neighbours | [K07t] §5.3, eq. 2, p. 35, Alg. 2, p. 35 | Roulette over the trails of the current neighbours through an injected RNG (org rule 5) | as written; secondary: [K07t] |
 | The previous hop is a candidate too | [K07t] eq. 2, p. 35 | Not excluded (eq. 2 sums over all k neighbours); loops end at the duplicate rule | as written; secondary: [K07t] |
 | The source launches n forward ants with unique sequence numbers from each of its three zones at regular intervals (3n per interval), n = 1 | [K07t] §5.3, p. 35, Alg. 1, p. 34 | Per tick, per zone with neighbours and not stopped: n forward ants whose first hop is drawn by eq. 2 among that zone's neighbours | as written; secondary: [K07t]. "From each zone" read as the first hop in that zone |
@@ -83,7 +84,7 @@ generated from it (`fidelity.py bib sources`).
 | If σ_i, σ_j < t and α_j > α_i + c, stop ants and data to zone j and remove the source's trails for D in zone j | [K07t] §5.4, p. 39 | Zone j closed at the source until the route is re-established | as written; secondary: [K07t] (c: repo choice, below) |
 | An empty window (no backward ant yet) | repo choice: σ is undefined | The zone is not converged | repo choice |
 | Data packets follow the same process as forward ants; the source sends one data packet from each converged zone per tick | [K07t] §5.4, p. 39, Alg. 1, p. 34 | Data next hops by eq. 2; each tick the source sends data from each converged, open zone | as written; secondary: [K07t] |
-| Data buffered at the source before a route converges | unknown | Held in a bounded queue (org rule 7); a new packet is refused when it is full | unknown: [K07t] does not say what happens to data before convergence |
+| Data buffered at the source before a route converges | repo choice: [K07t] pp. 10, 31 send data only once a route exists, so it waits at the source; org rule 7 bounds the queue (accepted on #38, 2026-12-02; a v0 repo choice under #24's decision of 2026-12-04) | Held in a bounded queue (org rule 7); a new packet is refused when it is full | repo choice: [K07t] does not say what happens to data before convergence; re-read against [KO08] and [KO07] (#24) |
 | Modes: every node is in regular mode; a node whose link to a neighbour breaks enters broken mode | [K07t] §5.5, p. 40; [CIS19] §2.3.1 | `Mode` per node | as written; secondary: [K07t] |
 | On a broken link AB with trails for D on other links: routing continues on them | [K07t] §5.5, p. 40 | The broken link's trails are removed for every destination | as written; secondary: [K07t]. Removing the broken link's trails is a repo choice the text implies |
 | With no trail for D left: A tells its neighbours there is no route to D from A; they act as if their link to A were broken | [K07t] §5.5, p. 40 | A no-route message per destination; the receiver removes its trail to A for D and repeats the rule | as written; secondary: [K07t] |
