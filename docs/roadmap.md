@@ -51,7 +51,8 @@ repositories use the cross-repo form.
 flowchart TB
     subgraph POS["POSANT"]
         P24["#24 the papers' texts<br/>(maintainer step)"]
-        FID["docs/fidelity.md<br/>reviewed"]
+        FID["docs/fidelity.md v0<br/>(secondary sources)<br/>reviewed"]
+        FIDP["docs/fidelity.md<br/>reviewed against<br/>the papers"]
         P36["#36 setup and<br/>core/ skeleton"]
         P38["#38 ant header and<br/>next-hop choice"]
         P37["<b>#37</b> core/ epic"]
@@ -61,7 +62,8 @@ flowchart TB
     end
     CORE["swarm-routing/swarm-core<br/>(ILocationProvider, vcpkg port)"]
 
-    P24 --> FID --> P38
+    FID --> P38
+    P24 --> FIDP --> V02
     P36 --> P38 --> P37
     CORE --> P36
     P37 --> V01
