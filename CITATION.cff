@@ -22,6 +22,11 @@ version: "0.1.0"
 license: GPL-2.0-only
 repository-code: "https://github.com/swarm-routing/POSANT"
 url: "https://github.com/swarm-routing/POSANT"
+doi: "10.5281/zenodo.24834159"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24834159"
+    description: "Concept DOI: always resolves to the latest released version."
 references:
   - type: article
     title: "A Position Based Ant Colony Routing Algorithm for Mobile Ad-hoc Networks"
