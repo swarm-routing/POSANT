@@ -18,9 +18,9 @@ namespace posant::core {
 struct Config {
     /// (nu1, nu2, nu3): initial pheromone by zone ([K07t] Table 1, p. 42).
     std::array<double, 3> initialPheromone{20.0, 1.0, 1.0};
-    /// (w1, w2, w3): backward-ant weight by zone ([K07t] eq. 4 bounds them;
-    /// the values are a repo choice).
-    std::array<double, 3> weight{1.0, 1.0, 1.0};
+    /// (w1, w2, w3): backward-ant weight by zone ([KO07] §4, eq. 3;
+    /// docs/fidelity.md Parameters row "(w1, w2, w3)").
+    std::array<double, 3> weight{1.2, 1.0, 0.8};
     /// mu: pheromone kept per tick ([K07t] Table 1, eq. 5).
     double evaporation = 0.95;
     /// t: the standard-deviation threshold of convergence ([K07t] Table 1).
