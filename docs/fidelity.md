@@ -156,12 +156,16 @@ anchor's shape, not its numbers.
 ## Rows that wait on #24
 
 Every row above needs [KO08], the intended primary, for its final basis (and
-a deviation wherever it differs from [KO07]). These need a value or a rule
-from it, since neither [KO07] nor [K07t] gives one: g(d), t, the window, c;
-the trail idle timeout, the broken-mode hold and the tick; how neighbours
-exchange positions and the Hello interval; a neighbour that appears after
-trails exist; data before convergence and their schedule; the d = 0 case; an
-empty window; the hop limit, loops in regular mode and the source's own BR
-entries; the header layout; 3D and nodes with no known position; whether
-(w1, w2, w3) = (1.2, 1, 0.8) and (ν1, ν2, ν3) = (20, 1, 1) stay; and the
-anchor's ranges.
+a deviation wherever it differs from [KO07]).
+
+- **Values only [K07t] gives**, which [KO07] names without a value and
+  [KO08] has to confirm: g(d) = 1000/d², t = 1, the window of 50.
+- **Values or rules neither [KO07] nor [K07t] gives** (repo choices until
+  [KO08]): c; the trail idle timeout, the broken-mode hold and the tick; how
+  neighbours exchange positions and the Hello interval; a neighbour that
+  appears after trails exist; data before convergence and their schedule;
+  the d = 0 case; an empty window; the hop limit, loops in regular mode and
+  the source's own BR entries; the header layout; 3D and nodes with no known
+  position.
+- **[KO07]'s values [KO08] has to confirm**: whether (w1, w2, w3) =
+  (1.2, 1, 0.8) and (ν1, ν2, ν3) = (20, 1, 1) stay, and the anchor's ranges.
