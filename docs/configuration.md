@@ -7,9 +7,13 @@ scenario.
 POSANT is **v0 from secondary sources** (AGENTS.md golden rule 11): the
 defaults below come from the first author's master's thesis,
 [K07t](https://spectrum.library.concordia.ca/id/eprint/975539/), or are repo
-choices, never from the papers ([KO08](https://doi.org/10.4304/jnw.3.4.31-41)
-is not read yet, #24). Each row names its row in [`fidelity.md`](fidelity.md),
-which gives the page, table or equation and the status.
+choices, except the backward-ant weights, which the ICWMC 2007 paper
+[KO07](https://doi.org/10.1109/icwmc.2007.68) gives (§4, eq. 3) and #106
+took. The journal version, [KO08](https://doi.org/10.4304/jnw.3.4.31-41), is
+not read yet (#24), so no default claims paper fidelity: that claim waits on
+the maintainer's review with the papers in hand. Each row names its row in
+[`fidelity.md`](fidelity.md), which gives the page, table or equation and the
+status.
 
 ## How to set a parameter
 
