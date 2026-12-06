@@ -18,8 +18,8 @@ This page is the project's flow and its index.
 | | |
 |---|---|
 | Published as | the `posant-core` vcpkg port in swarm-routing/vcpkg-registry and the release tarballs, from v0.1.0 (2026-12-04) on |
-| ID prefix | not assigned yet: it is added to CONTRIBUTING's prefix table in swarm-routing/.github (CONTRIBUTING "RCAPA") |
-| Ticket | an issue in swarm-routing/POSANT, form *Regression in a release (RCAPA)*, title `[rcapa] <PREFIX>-NNN <short description>` (the prefix above, once assigned), labels `rcapa` and `bug` |
+| ID prefix | `PSN` (CONTRIBUTING's prefix table in swarm-routing/.github, "RCAPA") |
+| Ticket | an issue in swarm-routing/POSANT, form *Regression in a release (RCAPA)*, title `[rcapa] PSN-NNN <short description>`, labels `rcapa` and `bug` |
 | Verified by | the consumer's failing check on the new version against the old one, and this repository's own required checks |
 | Corrective action | the fix with its test, then a patch release (CONTRIBUTING "Cutting a release") |
 | Preventive action | the check that would have caught it before the release, added to CI |
