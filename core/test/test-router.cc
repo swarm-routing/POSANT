@@ -193,6 +193,29 @@ POSANT_TEST(backwardAntDepositsEquationThree) {
     POSANT_CHECK(r.pheromone(9, 2) == before2 + 250.0);
 }
 
+// The default weights are [KO07] §4's (1.2, 1, 0.8), not the v0's (1, 1, 1):
+// a backward ant from the destination itself (g = 1000) deposits 1200 on a
+// zone-1 link and 800 on a zone-3 link.
+POSANT_TEST(defaultBackwardWeightsAreTheConferencePapers) {
+    TestRng rng(1);
+    FixedNeighbours nb({1, 2, 3});
+    Place place(star());
+    Router r(0, Config{}, rng, nb, place.me, place.service);
+    place.teach(r, nb);
+    r.receive(3, forward(5, 9, 1), 0.0);
+    r.receive(1, forward(5, 9, 2), 0.0);
+    Header b = forward(5, 9, 1);
+    b.type = PacketType::Backward;
+    b.hops = 1;
+    const double zone1 = r.pheromone(9, 1);
+    r.receive(1, b, 0.0);
+    POSANT_CHECK(std::abs(r.pheromone(9, 1) - (zone1 + 1.2 * 1000.0)) < 1e-9);
+    b.seq = 2;
+    const double zone3 = r.pheromone(9, 3);
+    r.receive(3, b, 0.0);
+    POSANT_CHECK(std::abs(r.pheromone(9, 3) - (zone3 + 0.8 * 1000.0)) < 1e-9);
+}
+
 POSANT_TEST(evaporationMultipliesByMu) {
     TestRng rng(1);
     FixedNeighbours nb({1, 2, 3});

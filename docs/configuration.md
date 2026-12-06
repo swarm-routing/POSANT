@@ -7,9 +7,13 @@ scenario.
 POSANT is **v0 from secondary sources** (AGENTS.md golden rule 11): the
 defaults below come from the first author's master's thesis,
 [K07t](https://spectrum.library.concordia.ca/id/eprint/975539/), or are repo
-choices, never from the papers ([KO08](https://doi.org/10.4304/jnw.3.4.31-41)
-is not read yet, #24). Each row names its row in [`fidelity.md`](fidelity.md),
-which gives the page, table or equation and the status.
+choices, except the backward-ant weights, which the ICWMC 2007 paper
+[KO07](https://doi.org/10.1109/icwmc.2007.68) gives (§4, eq. 3) and #106
+took. The journal version, [KO08](https://doi.org/10.4304/jnw.3.4.31-41), is
+not read yet (#24), so no default claims paper fidelity: that claim waits on
+the maintainer's review with the papers in hand. Each row names its row in
+[`fidelity.md`](fidelity.md), which gives the page, table or equation and the
+status.
 
 ## How to set a parameter
 
@@ -34,7 +38,7 @@ behaviour of the algorithm, not an error.
 | Name | Type | Default | Unit | Range | Source | Set by |
 |---|---|---|---|---|---|---|
 | `initialPheromone` ([`core/posant-config.h`](../core/posant-config.h)) | `std::array<double, 3>` | `{20.0, 1.0, 1.0}` | none | ν1 ≥ ν2 ≥ ν3 > 0 ([K07t] §5.2) | [K07t] Table 1, p. 42; `fidelity.md` Parameters "(ν1, ν2, ν3)" | `Config` field |
-| `weight` ([`core/posant-config.h`](../core/posant-config.h)) | `std::array<double, 3>` | `{1.0, 1.0, 1.0}` | none | [K07t] eq. 4: w1 ≥ 1, w2 = 1, w3 ≤ 1; usable: w3 > 0 (a weight ≤ 0 can drive a trail to ≤ 0, and `Router` never picks such a neighbour again) | implementation choice: the neutral values inside eq. 4's bounds, which give no value; `fidelity.md` Parameters "(w1, w2, w3)" | `Config` field |
+| `weight` ([`core/posant-config.h`](../core/posant-config.h)) | `std::array<double, 3>` | `{1.2, 1.0, 0.8}` | none | [K07t] eq. 4: w1 ≥ 1, w2 = 1, w3 ≤ 1; usable: w3 > 0 (a weight ≤ 0 can drive a trail to ≤ 0, and `Router` never picks such a neighbour again) | [KO07] §4, eq. 3; `fidelity.md` Parameters "(w1, w2, w3)" | `Config` field |
 | `evaporation` ([`core/posant-config.h`](../core/posant-config.h)) | `double` | `0.95` | none | 0 < μ < 1 ([K07t] eq. 5) | [K07t] Table 1, p. 42, eq. 5; `fidelity.md` Parameters "μ" | `Config` field |
 | `sigmaThreshold` ([`core/posant-config.h`](../core/posant-config.h)) | `double` | `1.0` | hops | > 0 | [K07t] Table 1, p. 42; `fidelity.md` Parameters "t" | `Config` field |
 | `window` ([`core/posant-config.h`](../core/posant-config.h)) | `std::size_t` | `50` | packets (backward ants) | ≥ 1 (0 never converges) | [K07t] Table 1, p. 42; `fidelity.md` Parameters "window size" | `Config` field |
