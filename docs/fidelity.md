@@ -122,7 +122,7 @@ generated from it (`fidelity.py bib sources`).
 | window size | 50 | [K07t] Table 1, p. 42 | secondary: [K07t]. [KO07] §3 says "fixed size", no value: waits on [KO08] |
 | g(d) | 1000/d² | [K07t] Table 1, p. 42 | secondary: [K07t]. Table 1 says "used in equation 5"; it is eq. 3's g. [KO07] §3, eq. 2 says only that g decreases: waits on [KO08] |
 | n, forward ants per zone per interval | 1 | [K07t] §5.3, p. 35; [KO07] §3 | paper: [KO07]; [K07t] agrees |
-| (w1, w2, w3), backward-ant weight by zone | (1.2, 1, 0.8) | [KO07] §4, eq. 3 | paper: [KO07], chosen there "after trying several different values"; [K07t] eq. 4 bounds them (w1 ≥ 1, w2 = 1, w3 ≤ 1) and gives none. The v0 used (1, 1, 1), a repo choice, until #102; whether [KO08] keeps the values waits on it |
+| (w1, w2, w3), backward-ant weight by zone | (1.2, 1, 0.8) | [KO07] §4, eq. 3 | paper: [KO07], chosen there "after trying several different values"; [K07t] eq. 4 bounds them (w1 ≥ 1, w2 = 1, w3 ≤ 1) and gives none. The v0 used (1, 1, 1), a repo choice, until #106; whether [KO08] keeps the values waits on it |
 | c, route-length tolerance between zones | 2 hops | repo choice: [K07t] §5.4, p. 39 and [KO07] §3 name it and give no value | unknown in the sources read; waits on [KO08] |
 | Trail idle timeout | 5 s | repo choice: [K07t] p. 33 and [KO07] §3 say "in the order of seconds" | waits on [KO08] |
 | Broken-mode hold | 50 ms | repo choice: [K07t] pp. 40–41 and [KO07] §3 say "in the order of milliseconds" | waits on [KO08] |
