@@ -71,7 +71,7 @@ jobs:
           cmake -S core -B build/core -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" -DVCPKG_INSTALLED_DIR="$PWD/build/vcpkg_installed"
           cmake --build build/core -j
-          ctest --test-dir build/core --output-on-failure
+          ctest --test-dir build/core --output-on-failure --no-tests=error
       - name: clang-tidy (org .clang-tidy, findings are errors; core/ sources, tests excluded; swarm-routing/.github#635)
         if: steps.changes.outputs.docs-only != 'true'
         timeout-minutes: 5
@@ -85,7 +85,7 @@ jobs:
           cmake -S core -B build/sanitized -DCMAKE_BUILD_TYPE=Debug -DPOSANT_CORE_SANITIZE=ON \
             -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" -DVCPKG_INSTALLED_DIR="$PWD/build/vcpkg_installed"
           cmake --build build/sanitized -j
-          ctest --test-dir build/sanitized --output-on-failure
+          ctest --test-dir build/sanitized --output-on-failure --no-tests=error
       - name: The CMake package posant-core (find_package, on the swarm-core port; swarm-routing/.github#436)
         if: steps.changes.outputs.docs-only != 'true'
         env:

@@ -46,7 +46,7 @@ format: org-tools ## apply the formatters
 
 core-test: $(if $(VCPKG_ROOT),,swarm-core) ## core/ alone, no ns-3: CMake + ctest with CI's strict warnings (swarm-core: VCPKG_ROOT's port, else SWARM_CORE_DIR)
 	cmake -S core -B $(CORE_BUILD) $(if $(SWARM_CORE_DIR),-DSWARM_CORE_DIR=$(SWARM_CORE_DIR),-DSWARM_CORE_DIR= -DCMAKE_TOOLCHAIN_FILE=$(VCPKG_ROOT)/scripts/buildsystems/vcpkg.cmake) \
-		&& cmake --build $(CORE_BUILD) && ctest --test-dir $(CORE_BUILD) --output-on-failure
+		&& cmake --build $(CORE_BUILD) && ctest --test-dir $(CORE_BUILD) --output-on-failure --no-tests=error
 
 swarm-core:  # swarm-core at SWARM_CORE_REF (swarm-core.lock's tag)
 	@[ -d "$(SWARM_CORE_SRC)/.git" ] || git init -q "$(SWARM_CORE_SRC)"
