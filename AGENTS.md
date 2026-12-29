@@ -35,7 +35,7 @@ make core-test VCPKG_ROOT=/path/to/vcpkg   # the same on swarm-core's vcpkg port
 cmake -S core -B build/sanitized -DPOSANT_CORE_SANITIZE=ON -DSWARM_CORE_DIR=<swarm-core>/core && cmake --build build/sanitized && ctest --test-dir build/sanitized
 ```
 
-CI: `.github/workflows/core.yml` (`core-test`: `core/` with strict warnings as errors and ctest, clang-tidy with the org `.clang-tidy`, again under ASan + UBSan, then the installed package `posant-core` found by a scratch consumer; `core-format`: clang-format-18 with the org style), `swarm-core-pin.yml` (`swarm-core / pin`), plus the licence, org-sync and PR-title checks.
+CI: `.github/workflows/core.yml` (`core-test`: `core/` with strict warnings as errors and ctest, the same in Release with `-fPIC` as the vcpkg port is built, clang-tidy with the org `.clang-tidy`, again under ASan + UBSan, then the installed package `posant-core` found by a scratch consumer; `core-format`: clang-format-18 with the org style), `swarm-core-pin.yml` (`swarm-core / pin`), plus the licence, org-sync and PR-title checks.
 
 <!-- org-sync:begin dependencies -->
 ## How this repository gets swarm-core and ns3-tools
